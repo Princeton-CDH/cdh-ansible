@@ -22,7 +22,7 @@ This role performs foundational system configuration for CDH infrastructure. It 
 | ------------------- | ----------- | ------------------------------------------------------------------ |
 | `deploy_user`       | `conan`     | The system user responsible for deployments and service ownership. |
 | `nfs_enabled`       | `true`      | Whether to attempt mounting standard NFS shares.                   |
-| `tigerdata_enabled` | `false`     | Whether to attempt mounting TigerData-specific NFS shares.         |
+| `tigerdata_enabled` | `false`     | Mount TigerData NFS share when true; unmount it and remove its fstab entry when false. |
 
 ### Rclone
 
@@ -64,5 +64,7 @@ dependencies:
 - **Users/Groups**: Uses the native `ansible.builtin.user` and `group` modules.
 
 - **NFS**: Uses `ansible.posix.mount` to ensure shares are in `/etc/fstab` and mounted without re-mounting on every run.
+
+- **TigerData**: When `tigerdata_enabled` is false, `state: absent` unmounts the share and removes its `/etc/fstab` entry; it is a no-op if already absent.
 
 - **Vault**: Variables are conditionally loaded to prevent "Missing Vault Password" errors during limited deployment runs.

@@ -1,0 +1,9 @@
+---
+# Runs when tigerdata_enabled is false: unmount and remove the fstab entry
+# so a previously-mounted TigerData share does not linger.
+- name: Setup - ensure the absence of TigerData NFS mount
+  ansible.posix.mount:
+    path: "{{ tigerdata_mount_dir }}"
+    state: absent
+  become: true
+  tags: [setup, nfs, never]
