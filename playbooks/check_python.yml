@@ -1,8 +1,10 @@
-# Report on python versions for web application server.
+# Report on python versions for web application servers.
+# Checks and outputs versions for system python3 and deployed application virtualenv.
 #
-# Use the --limit option to run on a single host or host group, e.g.::
+# Use the --limit option to run on a single host or host group, e.g.:
 #   ansible-playbook playbooks/check_python.yml --limit staging
 #   ansible-playbook playbooks/check_python.yml --limit prod
+#   ansible-playbook playbooks/check_python.yml --limit htr
 #
 - hosts: staging, prod
   connection: ssh
@@ -20,7 +22,7 @@
       changed_when: false
 
     - name: Store system python3 version output as fact
-      # output is structured as "Python 3.13.18"; remove the label so we just have the numeric portion
+      # output looks like "Python 3.13.18"; remove text so we keep only the numeric portion
       ansible.builtin.set_fact:
         system_python3_version: "{{ sys_py3_version_result.stdout | replace('Python ', '') }}"
 
@@ -44,4 +46,4 @@
 
         - name: Output hostname and currently deployed application python version
           ansible.builtin.debug:
-            msg: "{{ inventory_hostname }} application python version: {{ app_python_version }}"
+            msg: "{{ inventory_hostname }} deployed application python version: {{ app_python_version }}"
