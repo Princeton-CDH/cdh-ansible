@@ -1,0 +1,90 @@
+---
+# Back up the eScriptorium database and media files into a new baseline directory.
+# Run on one host (the database and media are shared); see playbooks/escriptorium_backup.yml
+- name: Check the deployed version
+  ansible.builtin.include_tasks: preflight.yml
+
+- name: Set baseline name and paths
+  ansible.builtin.set_fact:
+    htr_baseline: "{{ htr_backup_name | default(ansible_facts['date_time']['date']) }}"
+    htr_baseline_local: "{{ htr_backup_local_dir }}/staging-baseline-{{ htr_backup_name | default(ansible_facts['date_time']['date']) }}"
+    htr_baseline_nfs: "{{ htr_backup_nfs_dir }}/staging-baseline-{{ htr_backup_name | default(ansible_facts['date_time']['date']) }}"
+
+- name: Create backup directories (readable only by the deploy user; the dump contains user data)
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ deploy_user }}"
+    mode: "0700"
+  loop:
+    - "{{ htr_backup_local_dir }}"
+    - "{{ htr_baseline_local }}"
+    - "{{ htr_backup_nfs_dir }}"
+    - "{{ htr_baseline_nfs }}"
+
+- name: Dump the database
+  # --no-comments: the dump would otherwise contain COMMENT ON EXTENSION, which the
+  # application database user is not allowed to restore
+  become_user: "{{ deploy_user }}"
+  community.postgresql.postgresql_db:
+    name: "{{ application_db_name }}"
+    state: dump
+    target: "{{ htr_baseline_local }}/{{ htr_baseline }}_{{ application_db_name }}.sql.bz2"
+    dump_extra_args: --no-owner --no-privileges --no-comments
+    login_host: "{{ postgres_host }}"
+    login_port: "{{ htr_postgres_port }}"
+    login_user: "{{ application_dbuser_name }}"
+    login_password: "{{ application_dbuser_password }}"
+
+- name: Archive the media files
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: >-
+    tar -C {{ media_root }} -czpf {{ htr_baseline_local }}/{{ htr_baseline }}_escriptorium_media.tar.gz .
+  changed_when: true
+
+- name: Count rows and media files
+  ansible.builtin.include_tasks: counts.yml
+
+- name: Write the manifest
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.copy:
+    dest: "{{ htr_baseline_local }}/{{ htr_baseline }}_manifest.yml"
+    mode: "0600"
+    content: "{{ {'date': htr_baseline, 'escriptorium': htr_deployed_version.stdout, 'database': application_db_name, 'counts': htr_counts} | to_nice_yaml }}"
+
+- name: Restrict the backup files to the deploy user
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.file:
+    path: "{{ htr_baseline_local }}/{{ htr_baseline }}_{{ item }}"
+    mode: "0600"
+  loop:
+    - "{{ application_db_name }}.sql.bz2"
+    - escriptorium_media.tar.gz
+
+- name: Write checksums
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.shell: set -o pipefail; sha256sum {{ htr_baseline }}_* > SHA256SUMS
+  args:
+    chdir: "{{ htr_baseline_local }}"
+    executable: /bin/bash
+  changed_when: true
+
+- name: Copy the baseline to NFS
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: cp -rp {{ htr_baseline_local }}/. {{ htr_baseline_nfs }}/
+  changed_when: true
+
+- name: Verify checksums in both locations
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: sha256sum -c SHA256SUMS
+  args:
+    chdir: "{{ item }}"
+  loop:
+    - "{{ htr_baseline_local }}"
+    - "{{ htr_baseline_nfs }}"
+  changed_when: false
+
+- name: Report the baseline
+  ansible.builtin.debug:
+    msg: "Baseline {{ htr_baseline }} ({{ htr_deployed_version.stdout }}) in {{ htr_baseline_local }} and {{ htr_baseline_nfs }}; counts: {{ htr_counts }}"
