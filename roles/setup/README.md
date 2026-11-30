@@ -65,6 +65,6 @@ dependencies:
 
 - **NFS**: Uses `ansible.posix.mount` to ensure shares are in `/etc/fstab` and mounted without re-mounting on every run.
 
-- **TigerData**: When `tigerdata_enabled` is false, `state: absent` unmounts the share and removes its `/etc/fstab` entry; it is a no-op if already absent.
+- **TigerData**: When `tigerdata_enabled` is false, the share is unmounted (`state: unmounted`, even without an fstab entry) and its `/etc/fstab` entry is removed (`state: absent`); both are no-ops if already done.
 
 - **Vault**: Variables are conditionally loaded to prevent "Missing Vault Password" errors during limited deployment runs.
