@@ -6,6 +6,18 @@
   connection: ssh
   remote_user: pulsys
   become: true
+  pre_tasks:
+    # Tower fills in `ref` (the branch field) with "develop" for staging deploys.
+    # This playbook ignores it on purpose (see group_vars/htr); say so loudly,
+    # since running eScriptorium develop migrates the database ahead of our release.
+    - name: Warn that ref is ignored for eScriptorium
+      ansible.builtin.debug:
+        msg: >-
+          `ref` ({{ ref }}) is ignored by this playbook. Deploying eScriptorium
+          {{ gitref }}. To change the eScriptorium version, set escriptorium_gitref.
+      when: ref | default('', true) | length > 0 and ref != gitref
+      tags:
+        - always
   roles:
     - role: pulibrary.princeton_ansible.common
       tags:

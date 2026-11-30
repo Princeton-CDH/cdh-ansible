@@ -12,6 +12,10 @@ passenger_server_name: test-htr.princeton.edu
 application_db_name: "cdh_test_htr"
 application_dbuser_name: "cdh_test_htr"
 
+# eScriptorium version: must be set here (child group) to override the generic
+# `gitref: ref | default("develop")` in group_vars/staging; see group_vars/htr
+gitref: "{{ escriptorium_gitref }}"
+
 # staging deploys htr2hpc from develop; production uses main (set in group_vars/htr)
 htr2hpc_gitref: develop
 

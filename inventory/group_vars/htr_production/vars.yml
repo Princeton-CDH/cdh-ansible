@@ -6,6 +6,10 @@
 application_url: https://htr.cdh.princeton.edu
 passenger_server_name: htr.cdh.princeton.edu
 
+# eScriptorium version: set here (child group) so the generic group_vars/prod
+# default can never override it; see group_vars/htr
+gitref: "{{ escriptorium_gitref }}"
+
 # observability
 beyla_enabled: true
 beyla_service_name: htr
