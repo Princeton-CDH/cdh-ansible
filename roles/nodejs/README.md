@@ -275,18 +275,8 @@ Run:
     cd roles/nodejs
     molecule test
 
-For local Apple Silicon testing, use an untracked local env file instead
-of committing platform overrides:
-
-    ---
-    MOLECULE_DOCKER_PLATFORM: linux/arm64
-
-Then run:
-
-    cd roles/nodejs
-    MOLECULE_ENV_FILE=.env.local.yml molecule test
-
-CI should control its own platform, usually `linux/amd64`.
+For local testing on Apple Silicon, see "Testing with Molecule" in the
+[repository README](https://github.com/Princeton-CDH/cdh-ansible#testing-with-molecule).
 
 ## Migration notes
 

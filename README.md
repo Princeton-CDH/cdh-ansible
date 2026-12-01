@@ -227,6 +227,31 @@ devbox run pre-commit   # run all pre-commit hooks
 - The virtualenv is created at `.venv`/ (not `env/venv`), and is used automatically inside the Devbox shell.
 - You can still use the manual setup instructions below if you prefer not to use Devbox.
 
+## Testing with Molecule
+
+Roles with Molecule scenarios can be tested locally with Docker or Podman:
+
+```sh
+cd roles/<role>
+uv run molecule test --all
+```
+
+### Apple Silicon
+
+The `ghcr.io/pulibrary/vm-builds/ubuntu-*` images used by most scenarios are published for both `amd64` and `arm64`, so no platform setting is needed; Docker pulls the native image. However, if an `amd64` copy of an image is already present locally (e.g. from an earlier pull with `--platform linux/amd64` or `DOCKER_DEFAULT_PLATFORM` set), Molecule will reuse it. systemd does not run reliably under emulation, so the container dies and tasks fail with a misleading error like:
+
+```
+UNREACHABLE! => ... Failed to create temporary directory ... exited with result 255
+```
+
+Check the architecture of the local image and re-pull the native one if needed:
+
+```sh
+docker image inspect ghcr.io/pulibrary/vm-builds/ubuntu-24.04 --format '{{.Architecture}}'
+docker pull --platform linux/arm64 ghcr.io/pulibrary/vm-builds/ubuntu-24.04
+uv run molecule destroy
+```
+
 ## Documentation
 
 The `docs/` folder includes markdown documentation, but has also been configured to be built with [Sphinx](https://www.sphinx-doc.org/).
