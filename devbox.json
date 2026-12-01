@@ -1,12 +1,12 @@
 {
   "name": "cdh-ansible",
   "packages": [
-    "python@3.12",
-    "uv@0.13.7",
-    "git@2.56.0",
+    "python@3.13",
+    "uv@0.13.9",
+    "git@2.56.1",
     "gnumake@4.4.1",
     "openssh@latest",
-    "rsync@3.5.0",
+    "rsync@3.5.2",
     "bash@latest",
 
     "podman@6.1.4",
