@@ -1,42 +1,62 @@
 ---
-- name: Setup - ensure the primary deploy group exists
-  ansible.builtin.group:
-    name: "deploy"
-    state: present
+- name: Setup - TigerData NFS enabled
+  when: tigerdata_enabled
   tags: [setup, nfs, never]
+  block:
+    - name: Setup - ensure the primary deploy group exists
+      ansible.builtin.group:
+        name: "deploy"
+        state: present
+      tags: [setup, nfs, never]
 
-- name: Setup - ensure TigerData group "{{ tigerdata_cdh_group }}" exists
-  ansible.builtin.group:
-    name: "{{ tigerdata_cdh_group }}"
-    state: present
-    gid: "{{ tigerdata_cdh_gid }}"
-  tags: [setup, nfs, never]
+    - name: Setup - ensure TigerData group "{{ tigerdata_cdh_group }}" exists
+      ansible.builtin.group:
+        name: "{{ tigerdata_cdh_group }}"
+        state: present
+        gid: "{{ tigerdata_cdh_gid }}"
+      tags: [setup, nfs, never]
 
-- name: Setup - ensure deploy user "{{ deploy_user }}" is provisioned
-  ansible.builtin.user:
-    name: "{{ deploy_user }}"
-    group: "deploy"
-    groups: "{{ tigerdata_cdh_group }}"
-    append: true
-    shell: /bin/bash
-    create_home: true
-    state: present
-  tags: [setup, nfs, never]
+    - name: Setup - ensure deploy user "{{ deploy_user }}" is provisioned
+      ansible.builtin.user:
+        name: "{{ deploy_user }}"
+        group: "deploy"
+        groups: "{{ tigerdata_cdh_group }}"
+        append: true
+        shell: /bin/bash
+        create_home: true
+        state: present
+      tags: [setup, nfs, never]
 
-- name: Setup - ensure system user belongs to TigerData "{{ tigerdata_cdh_group }}" group
-  ansible.builtin.user:
-    name: "pulsys"
-    groups: "{{ tigerdata_cdh_group }}"
-    append: true
-  tags: [setup, nfs, never]
+    - name: Setup - ensure system user belongs to TigerData "{{ tigerdata_cdh_group }}" group
+      ansible.builtin.user:
+        name: "pulsys"
+        groups: "{{ tigerdata_cdh_group }}"
+        append: true
+      tags: [setup, nfs, never]
 
-- name: Setup - ensure the presence of TigerData NFS mount
-  ansible.posix.mount:
-    src: "{{ tigerdata_nfs_server }}:/cdh"
-    path: "{{ tigerdata_mount_dir }}"
-    state: mounted
-    fstype: nfs
-    opts: "nfsvers=3,mountport={{ tigerdata_mount_port }},port={{ tigerdata_mount_port }},nolock,proto=tcp"
+    - name: Setup - ensure the presence of TigerData NFS mount
+      ansible.posix.mount:
+        src: "{{ tigerdata_nfs_server }}:/cdh"
+        path: "{{ tigerdata_mount_dir }}"
+        state: mounted
+        fstype: nfs
+        opts: "nfsvers=3,mountport={{ tigerdata_mount_port }},port={{ tigerdata_mount_port }},nolock,proto=tcp"
+      become: true
+      tags: [setup, nfs, never]
+
+- name: Setup - TigerData NFS disabled
+  when: not tigerdata_enabled
   become: true
   tags: [setup, nfs, never]
+  block:
+    # Two steps because ansible.posix.mount only unmounts on "absent" when an
+    # fstab entry exists, so a mount without one (e.g. manual) would be missed.
+    - name: Setup - ensure TigerData NFS is not mounted
+      ansible.posix.mount:
+        path: "{{ tigerdata_mount_dir }}"
+        state: unmounted
 
+    - name: Setup - ensure TigerData NFS fstab entry is removed
+      ansible.posix.mount:
+        path: "{{ tigerdata_mount_dir }}"
+        state: absent
