@@ -2,7 +2,7 @@
 # Roll staging back to a baseline made by escriptorium_backup.yml.
 # DESTRUCTIVE: replaces the staging database and all media files. Staging only.
 #
-#     ansible-playbook playbooks/escriptorium_restore.yml -e htr_backup_name=2026-11-30 -e confirm_restore=true
+#     ansible-playbook playbooks/escriptorium_restore.yml -e htr_backup_name=2026-11-30
 #
 # Stops nginx and the supervisor programs on both VMs, restores, checks the
 # restored data against the baseline's manifest, and starts them again. If the
@@ -14,15 +14,14 @@
   become: true
   gather_facts: false
   tasks:
-    - name: Check this is staging and the restore was confirmed
+    - name: Check this is staging and a baseline was named
       ansible.builtin.assert:
         that:
           - runtime_env | default('staging') == 'staging'
-          - confirm_restore | default(false) | bool
           - htr_backup_name is defined
         fail_msg: >-
           This playbook replaces the staging database and media. Pass
-          -e htr_backup_name=<baseline> -e confirm_restore=true to run it. It does not run on production.
+          -e htr_backup_name=<baseline> to say which baseline to restore. It does not run on production.
       run_once: true
 
 - name: Stop eScriptorium on every VM

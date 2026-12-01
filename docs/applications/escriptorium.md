@@ -68,7 +68,7 @@ To roll staging back to a baseline (this replaces the staging database and all m
 files, and is refused on production):
 
 ```sh
-ansible-playbook playbooks/escriptorium_restore.yml -e htr_backup_name=<name> -e confirm_restore=true
+ansible-playbook playbooks/escriptorium_restore.yml -e htr_backup_name=<name>
 ```
 
 It stops eScriptorium on both VMs, loads the dump into a temporary database and swaps it
