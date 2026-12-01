@@ -45,32 +45,7 @@ YAML
 
 ## Architecture & Development (Molecule)
 
-This role supports multi-arch development. When testing locally on **Apple Silicon (M1/M2/M3)** versus **GitHub Actions (amd64)**, Molecule handles the platform via environment variables.
-
-### Local Testing (Apple Silicon)
-
-To run molecule tests locally on an ARM-based Mac, use a local environment file to prevent architecture mismatches:
-
-1. Create a `.env.local.yml` (this is ignored by git):
-
-   YAML
-
-   ```text
-   ---
-   MOLECULE_DOCKER_PLATFORM: linux/arm64
-   ```
-
-2. Run molecule:
-
-   Bash
-
-   ```text
-   MOLECULE_ENV_FILE=.env.local.yml molecule test
-   ```
-
-> [!IMPORTANT]
->
-> Do **not** commit `MOLECULE_DOCKER_PLATFORM` to the main `.env.yml` file, as this will break the GitHub Actions CI which requires `linux/amd64`.
+This role supports multi-arch development. Molecule tests run natively on both **Apple Silicon** and **GitHub Actions (amd64)**; no platform setting is needed. If tests fail locally on Apple Silicon with `UNREACHABLE` errors, see "Testing with Molecule" in the [repository README](https://github.com/Princeton-CDH/cdh-ansible#testing-with-molecule).
 
 ## File Structure
 
