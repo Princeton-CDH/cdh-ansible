@@ -14,35 +14,32 @@ pass `-e runtime_env=production` for production.
 Two variables control what gets deployed:
 
 - `escriptorium_gitref`: the eScriptorium git ref (release tag). Set in
-  `inventory/group_vars/htr/vars.yml` and the same for staging and production.
-- `htr2hpc_gitref`: the htr2hpc git ref (branch or release tag). Defaults to
-  `develop` on staging and `main` on production.
+  `inventory/group_vars/htr/vars.yml`; it is the same for staging and production
+  and overrides the cdh-ansible default `gitref` for each environment.
+- `htr2hpc_gitref`: the htr2hpc git ref (branch or release tag). Uses `ref` if
+  specified; otherwise defaults to `develop` on staging and `main` on production.
 
-**The generic `ref` variable is ignored for eScriptorium.** Most CDH playbooks
-deploy `ref` (Ansible Tower fills it in with `develop` for staging), but running
-eScriptorium `develop` upgrades the database schema ahead of the release we run,
-and the migrations cannot be undone by redeploying the old version. If you pass
-`ref`, the playbook prints a warning and still deploys `escriptorium_gitref`.
+Development versions of eScriptorium include Django migrations which modify the
+database schema and are difficult to roll back. The `ref` variable only controls
+the htr2hpc version; the playbook always deploys the eScriptorium version
+specified by `escriptorium_gitref`.
 
 Example staging deploy:
 
 ```sh
-ansible-playbook playbooks/escriptorium.yml -e htr2hpc_gitref=develop
+ansible-playbook playbooks/escriptorium.yml -e ref=develop
 ```
 
-To deliberately try a different eScriptorium version on staging, override
-`escriptorium_gitref` (and expect to need to restore the database from a backup
-afterwards if it includes migrations):
+To install a different version of eScriptorium you must update
+`escriptorium_gitref`. If you are testing a new version on staging that includes
+database migrations, you will likely need to restore the database from a backup
+if you need to deploy an older version of eScriptorium.
 
-```sh
-ansible-playbook playbooks/escriptorium.yml -e escriptorium_gitref=v1.1.0
-```
-
-To deploy a new htr2hpc release to production, set `htr2hpc_gitref` to the
+To deploy a new htr2hpc release to production, set `ref` to the
 release tag (release tags have no `v` prefix):
 
 ```sh
-ansible-playbook playbooks/escriptorium.yml -e runtime_env=production -e htr2hpc_gitref=0.9.0
+ansible-playbook playbooks/escriptorium.yml -e runtime_env=production -e ref=0.9.0
 ```
 
 ## Updating htr2hpc
@@ -82,8 +79,7 @@ The eScriptorium version is set by `escriptorium_gitref` in `inventory/group_var
    automatically.
 5. Remove any temporary patches that the new version includes upstream. For example,
    the ESC-2026 security patch was removed when upgrading to v1.0.1.
-6. Deploy to staging first (see [Deploying](#deploying)), then production. To try a
-   version without changing `escriptorium_gitref`, pass `-e escriptorium_gitref=<tag>`.
+6. Deploy to staging first (see [Deploying](#deploying)), then production.
 
 On the htr2hpc side, the tested eScriptorium version, the `base.html` template copy
 and the dependency versions also need updating; see

@@ -14,16 +14,9 @@ app_name: escriptorium
 
 # Git repository (on gitlab instead of github, so need to specify the full repo url)
 repo_url: https://gitlab.com/scripta/escriptorium.git
-# The eScriptorium version to deploy, for both staging and production.
-# Deliberately NOT derived from `ref`: the generic staging default (group_vars/staging)
-# is `ref | default("develop")`, and Tower passes the branch as `ref`, so a routine
-# staging deploy would install eScriptorium develop and migrate the database ahead of
-# the release we run. To change versions, change this value (or pass
-# `-e escriptorium_gitref=<tag>`); `ref` is ignored for this application.
+# eScriptorium release to deploy on staging and production
 escriptorium_gitref: v1.0.1
-# NOTE: groups at the same level are merged alphabetically, so group_vars/staging and
-# group_vars/prod would override a `gitref` set here. It is set again from
-# escriptorium_gitref in htr_staging and htr_production, the child groups that win.
+# generic gitref is not used for eScriptorium; always deploy the pinned release
 gitref: "{{ escriptorium_gitref }}"
 
 # repo variable is still needed for checkout file structure
@@ -47,10 +40,9 @@ nodejs_version: "v18.20.8"
 nodejs_npm_enabled: true
 nodejs_webpack_enabled: true
 # install local customizations as an extra package
-# Note: the standard `-e ref=GITREF` override controls the eScriptorium gitref only,
-# not the htr2hpc package. To deploy a specific htr2hpc branch or tag, use:
-#   -e htr2hpc_gitref=adroit
-htr2hpc_gitref: main
+# htr2hpc version: use `ref` if specified, otherwise default to main
+# (staging overrides the default with develop)
+htr2hpc_gitref: '{{ ref | default("main", true) }}'
 hpc_hostname: "adroit.princeton.edu"
 python_extra_packages:
   - htr2hpc[all] @ git+https://github.com/Princeton-CDH/htr2hpc.git@{{ htr2hpc_gitref }}
