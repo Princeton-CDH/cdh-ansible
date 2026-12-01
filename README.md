@@ -248,7 +248,7 @@ Check the architecture of the local image and re-pull the native one if needed:
 
 ```sh
 docker image inspect ghcr.io/pulibrary/vm-builds/ubuntu-24.04 --format '{{.Architecture}}'
-docker pull --platform linux/arm64 ghcr.io/pulibrary/vm-builds/ubuntu-22.04
+docker pull --platform linux/arm64 ghcr.io/pulibrary/vm-builds/ubuntu-24.04
 uv run molecule destroy
 ```
 
