@@ -9,10 +9,29 @@
     - ../../defaults/test.yml
 
   tasks:
-    - name: Install uv for testing
-      ansible.builtin.import_role:
-        name: build_dependencies
-        tasks_from: uv
+    # servers install uv via snap, which is unavailable in containers;
+    # use a virtualenv since noble's system python rejects pip installs
+    - name: Install python venv and pip for installing uv
+      ansible.builtin.apt:
+        name:
+          - python3-pip
+          - python3-venv
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Install uv into a virtualenv
+      ansible.builtin.pip:
+        name: uv==0.13.10
+        virtualenv: /opt/uv
+        virtualenv_command: /usr/bin/python3 -m venv
+
+    - name: Put uv on the system path
+      ansible.builtin.file:
+        src: "/opt/uv/bin/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+      loop: [uv, uvx]
 
     - name: Create a testing user
       ansible.builtin.user:
