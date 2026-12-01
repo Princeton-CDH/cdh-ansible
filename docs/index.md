@@ -11,6 +11,7 @@ This site is generated from the Markdown files under `docs/` in the [cdh-ansible
 deployment-guide
 applications/index
 roles/index
+playbooks/index
 adr/index
 inventory
 variables
