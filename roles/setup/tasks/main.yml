@@ -13,11 +13,6 @@
 
 - name: Setup - configure TigerData NFS mount point
   ansible.builtin.import_tasks: tigerdata_nfs.yml
-  when: tigerdata_enabled
-
-- name: Setup - remove TigerData NFS mount when disabled
-  ansible.builtin.import_tasks: tigerdata_nfs_absent.yml
-  when: not tigerdata_enabled
 
 - name: Setup - install and configure rclone
   ansible.builtin.import_tasks: rclone.yml
