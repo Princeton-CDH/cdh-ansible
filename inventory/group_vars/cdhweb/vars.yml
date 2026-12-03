@@ -122,4 +122,3 @@ dest_backup_path: "{{ dest_backup_dir }}{{ db_backup_filename }}"
 passenger_extra_config: |
   rewrite "^/media/uploads/(.*/)?([^/]+\.(jpg|jpeg|gif|png))$" "https://{{ passenger_server_name }}/media/original_images/$2" permanent;
   rewrite "^/grants/(.*)$" "https://{{ passenger_server_name }}/engage/grants/$1" permanent;
-
