@@ -1,0 +1,30 @@
+---
+# Sets htr_counts: row counts for the tables we check, the number of applied
+# migrations, and the number of media files. Used in the manifest and to verify a restore.
+- name: Count database rows
+  community.postgresql.postgresql_query:
+    login_db: "{{ htr_counts_db | default(application_db_name) }}"
+    login_host: "{{ postgres_host }}"
+    login_port: "{{ htr_postgres_port }}"
+    login_user: "{{ application_dbuser_name }}"
+    login_password: "{{ application_dbuser_password }}"
+    query: >-
+      {% for table in htr_backup_tables + ['django_migrations'] %}
+      select '{{ table }}' as name, count(*) as n from {{ table }}{{ ' union all' if not loop.last }}
+      {% endfor %}
+  register: htr_count_rows
+  changed_when: false
+
+- name: Count media files
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.shell: set -o pipefail; find {{ media_root }} -type f | wc -l
+  args:
+    executable: /bin/bash
+  register: htr_media_files
+  changed_when: false
+
+- name: Set htr_counts
+  ansible.builtin.set_fact:
+    htr_counts: >-
+      {{ dict(htr_count_rows.query_result | map(attribute='name') | zip(htr_count_rows.query_result | map(attribute='n')))
+         | combine({'media_files': htr_media_files.stdout | int}) }}

@@ -1,0 +1,31 @@
+---
+# Refuse to continue unless the deployed code is the version we intend to run.
+# Backing up (or restoring) a database whose schema does not match the code is
+# what made a staging backup unusable once before.
+- name: Get the deployed eScriptorium version
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: git -C {{ install_root }} describe --tags --always
+  register: htr_deployed_version
+  changed_when: false
+
+- name: Check that all database migrations are applied
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: "{{ passenger_python }} manage.py migrate --check"
+  args:
+    chdir: "{{ passenger_app_root }}"
+  environment:
+    DJANGO_SETTINGS_MODULE: escriptorium.local_settings
+  register: htr_migrate_check
+  changed_when: false
+  failed_when: false
+  when: htr_check_migrations | default(true)
+
+- name: Check that the deployed version matches htr_expected_version
+  ansible.builtin.assert:
+    that:
+      - htr_deployed_version.stdout == htr_expected_version
+      - htr_migrate_check is skipped or htr_migrate_check.rc == 0
+    fail_msg: >-
+      Deployed eScriptorium is {{ htr_deployed_version.stdout }}, expected {{ htr_expected_version }}
+      (or database migrations are out of step with the code). Redeploy the
+      right version, or fix the database, before continuing.

@@ -1,0 +1,21 @@
+---
+# Back up the eScriptorium database and media files into a new baseline
+# directory, on the app VM and on NFS. Staging is the default;
+# pass '-e runtime_env=production' for production.
+#
+#     ansible-playbook playbooks/escriptorium_backup.yml
+#     ansible-playbook playbooks/escriptorium_backup.yml -e htr_backup_name=2026-12-01
+#
+# Aborts unless the deployed eScriptorium is escriptorium_gitref and all
+# migrations are applied. See docs/applications/escriptorium.md.
+- name: Back up the eScriptorium database and media
+  # the database and media are shared by both VMs, so use the first host only
+  hosts: htr_{{ runtime_env | default('staging') }}[0]
+  connection: ssh
+  remote_user: pulsys
+  become: true
+  tasks:
+    - name: Back up
+      ansible.builtin.include_role:
+        name: escriptorium_backup
+        tasks_from: backup.yml
