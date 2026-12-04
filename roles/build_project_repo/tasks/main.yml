@@ -34,7 +34,13 @@
 
     - name: Determine version of python app being deployed
       # use include here instead of import so the debug message reporting version is not skipped
-      ansible.builtin.include_tasks: python_app_version.yml
+      # apply the always tag to the included tasks too: tags on include_tasks
+      # only cover the include itself, so a --tags run would otherwise skip
+      # setting python_app_version and every later use of deploy would fail.
+      ansible.builtin.include_tasks:
+        file: python_app_version.yml
+        apply:
+          tags: [always]
       when:
         - python_app is defined
         - python_app_version is not defined
