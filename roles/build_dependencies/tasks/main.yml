@@ -21,8 +21,12 @@
   become: true
   tags: [setup, never]
 
+# build_project_repo always runs `uv version` to find the python app version,
+# so uv must be ensured on every run, including --tags runs.
 - name: Build dependencies - install uv
-  ansible.builtin.command: snap install --classic astral-uv
+  community.general.snap:
+    name: astral-uv
+    classic: true
   become: true
   when: running_on_server
-  tags: [setup, never, uv]
+  tags: [always, uv]
