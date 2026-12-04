@@ -69,13 +69,13 @@ otel_base_receivers:
         endpoint: 127.0.0.1:4318
 
   filelog/nginx-access:
-    include: ["/var/log/nginx/access.log*"]
+    include: ["/var/log/nginx/access.log"]
     start_at: end
     # parse JSON or plain-text lines to match the app's nginx_access_log_format
     operators: "{{ (otel_nginx_access_json_operators if (nginx_access_log_format | default('custom')) == 'json' else otel_nginx_access_text_operators) + otel_nginx_access_tag_operators }}"
 
   filelog/nginx-error:
-    include: ["/var/log/nginx/error.log*"]
+    include: ["/var/log/nginx/error.log"]
     start_at: end
     operators:
       - type: add
