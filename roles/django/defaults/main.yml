@@ -7,6 +7,8 @@ django_venv_path: "{{ django_app_path }}/env"
 django_logging_path: "/srv/www/{{ django_app }}/logs/{{ django_app }}.log"
 # log file format: "text" (plain) or "json" (structured, for the otel collector)
 django_log_format: text
+# run compilemessages; enable for apps with translations
+django_compilemessages: false
 
 # django settings config
 django_local_settings_template: local_settings.py.j2
