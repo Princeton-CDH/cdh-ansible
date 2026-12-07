@@ -1,9 +1,0 @@
----
-# Snap is unavailable in Molecule containers; tests that need uv install it
-# in their prepare playbook.
-- name: Install uv with snap on servers
-  ansible.builtin.command: snap install --classic astral-uv
-  args:
-    creates: /snap/bin/uv
-  become: true
-  when: running_on_server | bool
