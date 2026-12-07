@@ -1,6 +1,6 @@
 {% macro cell(value) %}{{ value | string | replace('\\', '\\\\') | replace('|', '\\|') | replace('\r', ' ') | replace('\n', ' ') }}{% endmacro %}
-| Host | Application | System Python | Application Python |
-| --- | --- | --- | --- |
+| Host | Application | System Python | Configured Python (`python_version`) | Application Python |
+| --- | --- | --- | --- | --- |
 {% for host in ansible_play_hosts | sort %}
-| {{ cell(host) }} | {{ cell(hostvars[host].app_name | default('')) }} | {{ cell(hostvars[host].system_python3_version) }} | {{ cell(hostvars[host].app_python_version | default('')) }} |
+| {{ cell(host) }} | {{ cell(hostvars[host].app_name | default('')) }} | {{ cell(hostvars[host].system_python3_version) }} | {{ cell(hostvars[host].python_version | default('N/A')) }} | {{ cell(hostvars[host].app_python_version | default('')) }} |
 {% endfor %}

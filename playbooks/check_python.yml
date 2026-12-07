@@ -30,10 +30,6 @@
       ansible.builtin.set_fact:
         system_python3_version: "{{ sys_py3_version_result.stdout | replace('Python ', '') }}"
 
-    - name: Output hostname and system python version
-      ansible.builtin.debug:
-        msg: "{{ inventory_hostname }} system python3 version: {{ system_python3_version }}"
-
     - name: Check application python3 version (if app_name is defined)
       when: app_name is defined
       block:
@@ -48,9 +44,12 @@
           ansible.builtin.set_fact:
             app_python_version: "{{ app_py_version_result.stdout | replace('Python ', '') }}"
 
-        - name: Output hostname and currently deployed application python version
-          ansible.builtin.debug:
-            msg: "{{ inventory_hostname }} deployed application python version: {{ app_python_version }}"
+    - name: Output Python versions per host
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: system python3={{ system_python3_version }},
+          configured python_version={{ python_version | default('N/A') }},
+          deployed application python={{ app_python_version | default('N/A') }}
 
     - name: Save Python version report as markdown table
       # Include the untagged version checks with --tags all,md.
