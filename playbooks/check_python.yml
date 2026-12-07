@@ -47,8 +47,8 @@
     - name: Output Python versions per host
       ansible.builtin.debug:
         msg: >-
-          {{ inventory_hostname }}: system python3={{ system_python3_version }},
-          configured python_version={{ python_version | default('N/A') }},
+          group vars python_version={{ python_version | default('N/A') }};
+          system python3={{ system_python3_version }};
           deployed application python={{ app_python_version | default('N/A') }}
 
     - name: Save Python version report as markdown table
