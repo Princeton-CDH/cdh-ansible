@@ -1,5 +1,5 @@
 # Report on python versions for web application servers.
-# Checks and outputs versions for system python3 and deployed application virtualenv.
+# Reports system, deployed, configured, and repository Python versions.
 #
 # Use the --limit option to run on a single host or host group, e.g.:
 #   ansible-playbook playbooks/check_python.yml --limit staging
@@ -9,31 +9,41 @@
 - hosts: staging, prod
   connection: ssh
   remote_user: pulsys
+  strategy: linear
   vars:
-    # Reference currently installed deploy
-    # instead of getting path from app version and git hash
+    # Minimum versions of Python by major version, to check against.
+    # Update these numbers when a updating for new security releases.
+    # Current versions from https://blog.python.org/2026/10/python-3152-31410-31318-31216-31118/
+    python_min_versions:
+      "3.11": "3.11.18"
+      "3.12": "3.12.16"
+    # Reference currently installed deploy instead of getting path from app version and git hash
     deploy: "{{ install_root }}/current/"
     # python_venv_path is currently only set in python role defaults and not in host vars
     python_venv_path: "{{ deploy }}{{ python_venv_path_prefix | default('') }}/env"
+    # local temp directory for writing markdown report on controller (localhost)
+    local_tmp_dir: "{{ lookup('ansible.builtin.env', 'ANSIBLE_LOCAL_TEMP') or lookup('ansible.builtin.env', 'TMPDIR') or '/tmp' }}"
+    markdown_path: "{{ local_tmp_dir.rstrip('/') }}/python_versions.md"
   tasks:
     - name: Check system python3 version
+      tags: [always]
+      check_mode: false
       ansible.builtin.command: python3 --version
       register: sys_py3_version_result
       changed_when: false
 
     - name: Store system python3 version output as fact
+      tags: [always]
       # output looks like "Python 3.13.18"; remove text so we keep only the numeric portion
       ansible.builtin.set_fact:
         system_python3_version: "{{ sys_py3_version_result.stdout | replace('Python ', '') }}"
 
-    - name: Output hostname and system python version
-      ansible.builtin.debug:
-        msg: "{{ inventory_hostname }} system python3 version: {{ system_python3_version }}"
-
     - name: Check application python3 version (if app_name is defined)
+      tags: [always]
       when: app_name is defined
       block:
         - name: Check application python3 version
+          check_mode: false
           ansible.builtin.command:
             cmd: "{{ python_venv_path }}/bin/python --version"
             chdir: "{{ deploy }}"
@@ -44,6 +54,98 @@
           ansible.builtin.set_fact:
             app_python_version: "{{ app_py_version_result.stdout | replace('Python ', '') }}"
 
-        - name: Output hostname and currently deployed application python version
+    - name: Read .python-version from the configured repository ref
+      tags: [always]
+      when: repo is defined and repo_url is defined and gitref is defined
+      vars:
+        repo_host: "{{ repo_url | urlsplit('hostname') }}"
+        repo_path: "{{ repo_url | urlsplit('path') | regex_replace('[.]git$', '') }}"
+        raw_python_version_url: >-
+          {{ ('https://gitlab.com' ~ repo_path ~ '/-/raw/' ~ (gitref | urlencode) ~ '/.python-version')
+             if repo_host == 'gitlab.com' else
+             ('https://raw.githubusercontent.com' ~ repo_path ~ '/' ~ (gitref | urlencode) ~ '/.python-version') }}
+      block:
+        - name: Fetch repository .python-version on the controller
+          check_mode: false
+          when: repo_host in ['github.com', 'www.github.com', 'gitlab.com']
+          ansible.builtin.uri:
+            url: "{{ raw_python_version_url }}"
+            return_content: true
+            timeout: 10
+          delegate_to: localhost
+          register: repo_python_version_result
+          failed_when: false
+
+        - name: Store repository Python version
+          ansible.builtin.set_fact:
+            repo_python_version: >-
+              {{ (repo_python_version_result.content | default('') | trim | default('N/A', true))
+                 if repo_python_version_result.status | default(0) == 200 else 'N/A' }}
+
+    - name: Check repository Python pin against its branch minimum
+      tags: [always]
+      vars:
+        pin: "{{ repo_python_version | default('') }}"
+        branch: "{{ pin.split('.')[:2] | join('.') }}"
+        minimum: "{{ python_min_versions.get(branch, '') }}"
+      ansible.builtin.set_fact:
+        repo_python_below_minimum: >-
+          {{ pin is match('^[0-9]+[.][0-9]+[.][0-9]+$')
+             and minimum != '' and pin is version(minimum, '<', version_type='pep440') }}
+
+    - name: Output Python versions per host
+      tags: [always]
+      ansible.builtin.debug:
+        msg: >-
+          group vars python_version={{ python_version | default('N/A') }};
+          system python3={{ system_python3_version }};
+          deployed application python={{ app_python_version | default('N/A') }};
+          repository {{ repo | default('N/A') }} @ {{ (gitref | default('N/A')) if repo is defined else 'N/A' }}
+          .python-version={{ repo_python_version | default('N/A') }}
+
+    - name: Warn about repository .python-version below the configured minimum version
+      tags: [always]
+      run_once: true
+      vars:
+        outdated_pins: |-
+          {% for branch, minimum in python_min_versions | dictsort %}
+          {% set group = namespace(pins=[], seen=[]) %}
+          {% for host in ansible_play_hosts | sort %}
+          {% set info = hostvars[host] %}
+          {% if info.repo_python_below_minimum | default(false) and info.repo_python_version.startswith(branch ~ '.') %}
+          {% set key = (info.repo_url, info.gitref) %}
+          {% if key not in group.seen %}
+          {% set group.seen = group.seen + [key] %}
+          {% set group.pins = group.pins + [info.repo ~ '@' ~ info.gitref ~ ': ' ~ info.repo_python_version] %}
+          {% endif %}
+          {% endif %}
+          {% endfor %}
+          {% if group.pins %}
+          Python {{ branch }} (minimum {{ minimum }}): {{ group.pins | join(', ') }}
+          {% endif %}
+          {% endfor %}
+      when: outdated_pins | trim | length > 0
+      ansible.builtin.debug:
+        msg: |-
+          WARNING: Repository .python-version pinned versions below the configured minimum version:
+          {{ outdated_pins | trim }}
+
+    - name: Save Python version report as markdown table
+      tags: [never, md]
+      run_once: true
+      block:
+        - name: Write results to file
+          ansible.builtin.template:
+            src: python_versions.md.j2
+            dest: "{{ markdown_path }}"
+            mode: "0644"
+          delegate_to: localhost
+        - name: Output location of markdown report
+          when: not ansible_check_mode
           ansible.builtin.debug:
-            msg: "{{ inventory_hostname }} deployed application python version: {{ app_python_version }}"
+            msg: |-
+              Python version information written out as markdown table to {{ markdown_path }}
+              Copy to clipboard with pbcopy or output to terminal with cat:
+
+              pbcopy < {{ markdown_path | quote }}
+              cat -- {{ markdown_path | quote }}
