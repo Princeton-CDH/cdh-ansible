@@ -2,7 +2,6 @@
 # Variables for eScriptorium that apply across all deploy groups (production and staging)
 ###
 ---
-
 # required by pulibrary.princeton_ansible.redis role (via common role)
 running_on_server: true
 
@@ -52,11 +51,11 @@ python_extra_packages:
 # Note: if a new dependency is added to htr2hpc, it will need to be installed
 # separately since --no-deps prevents pip from pulling it in automatically.
 # --no-cache-dir: see pip_install_extra_args below.
+# still TODO: translate to uv equivalents, extra args no longer supported
 python_extra_packages_pip_extra_args: "--force-reinstall --no-deps --no-cache-dir"
-# Don't keep pip's download cache. Deploys reinstall packages anyway, so the cache
-# is rarely reused, and with torch and CUDA libraries it grew to ~9GB on staging
-# and filled cdh-test-htr1's disk.
-pip_install_extra_args: "--no-cache-dir"
+# Disable uv caching.  (TODO: look into other options like uv cache prune in future)
+# With torch and CUDA libraries this grew to ~9GB on staging and filled the disk
+uv_no_cache: true
 
 # pul deploy user
 deploy_user: "conan"
@@ -101,7 +100,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -129,7 +128,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -144,7 +143,7 @@ otel_app_log_receivers:
 
 deploy_env_vars:
   DJANGO_SETTINGS_MODULE: escriptorium.local_settings
-  VERSION_DATE: "{{ gitref }}"  # deployed version, for display on home page
+  VERSION_DATE: "{{ gitref }}" # deployed version, for display on home page
 
 # single deploy path - no versioning, no nesting
 deploy: "{{ install_root }}"
@@ -181,7 +180,7 @@ app_dependencies:
 # existing signed-by entry and causes apt to fail with "Conflicting values set
 # for option Signed-By".
 # TODO: remove this override once https://github.com/Princeton-CDH/cdh-ansible/issues/356 is resolved
-postgres_apt_repository: 'deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] http://apt.postgresql.org/pub/repos/apt/ {{ ansible_facts.distribution_release }}-pgdg main {{ postgres_version }}'
+postgres_apt_repository: "deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] http://apt.postgresql.org/pub/repos/apt/ {{ ansible_facts.distribution_release }}-pgdg main {{ postgres_version }}"
 
 application_db_name: "cdh_htr"
 application_dbuser_name: "cdh_htr"

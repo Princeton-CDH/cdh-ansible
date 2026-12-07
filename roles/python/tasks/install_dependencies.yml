@@ -12,6 +12,12 @@
     UV_WORKING_DIR: "{{ python_app_path }}"
     # set the uv virtualenv path in the environment in case it is changed from the uv default
     UV_PROJECT_ENVIRONMENT: "{{ python_venv_path }}"
+    # don't install dev dependencies (equivalent to --no-dev on uv sync)
+    UV_NO_DEV: "1"
+    # don't auto sync when running u
+    UV_NO_SYNC: "1"
+    # disable cache when configured
+    UV_NO_CACHE: "{{ '1' if uv_no_cache | default(false) else '0' }}"
   block:
     - name: Create python virtual environment with uv
       ansible.builtin.command:
@@ -45,15 +51,14 @@
       ansible.builtin.command:
         # optional groups config TBD; extra args are currently htr only
         # use lock file when it is present
-        cmd: "uv sync {{ '--locked' if _uv_lock_file.stat.exists else ''}} --no-dev {{ pip_install_extra_args }}"
+        cmd: "uv sync {{ '--locked' if _uv_lock_file.stat.exists else ''}}"
 
     - name: Install python dependencies from requirements.txt
       when: _requirements_file.stat.exists
       ansible.builtin.command:
         # extra args are currently htr only
         cmd: >-
-          uv pip install --python {{ python_venv_path | quote }}
-          -r requirements.txt {{ pip_install_extra_args }}
+          uv pip install --python {{ python_venv_path | quote }} -r requirements.txt
         chdir: "{{ python_app_path }}"
       register: _python_requirements_install
       changed_when: >-
@@ -65,6 +70,5 @@
         - python-extra-deps
       ansible.builtin.command:
         cmd: >-
-          uv pip install --python {{ python_venv_path | quote }}
-          {{ python_extra_packages }} {{ python_extra_packages_pip_extra_args }}
+          uv pip install --python {{ python_venv_path | quote }} {{ python_extra_packages }}
       when: python_extra_packages is defined # currently prodigy/htr only

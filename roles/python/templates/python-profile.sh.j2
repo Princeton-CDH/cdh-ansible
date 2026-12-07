@@ -6,6 +6,7 @@ export UV_PROJECT_ENVIRONMENT="$APP_VENV"
 # configure uv not to install development dependencies on servers or run sync on uv commands
 export UV_NO_DEV=1
 export UV_NO_SYNC=1
+{% if uv_no_cache %}export UV_NO_CACHE=1{% endif %}
 
 
 # Change to the active release and activate its virtual environment.
