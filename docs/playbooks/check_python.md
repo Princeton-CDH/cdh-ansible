@@ -25,3 +25,9 @@ uv run ansible-playbook playbooks/check_python.yml --limit staging --tags all,md
 ```
 
 Use `all,md`, not just `md`: `all` keeps the version checks that populate the report, and `md` opts in to writing it. Without `markdown_path`, the report is written to `python_versions.md` under `ANSIBLE_LOCAL_TEMP`, `TMPDIR`, or `/tmp`, in that order.
+
+## Security minimums
+
+Edit `python_security_minimums` at the top of `playbooks/check_python.yml`. Use one quoted `major.minor` key per supported branch, with a full `major.minor.patch` minimum. No inventory changes or extra arguments are needed.
+
+Only repository `.python-version` pins are checked against these floors. The playbook prints one console warning, grouped by Python minor version, with one entry per repository and Git ref. The Markdown report keeps its per-host rows and marks below-minimum pins with ⚠️ in the `.python-version` column. Unavailable pins, pins without a full patch version, and branches without a configured floor are skipped. Other versions are still reported, but not checked against the floors.

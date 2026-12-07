@@ -11,6 +11,11 @@
   remote_user: pulsys
   strategy: linear
   vars:
+    # Minimum patch release for each application Python branch.
+    # Update these when adopting new security releases: https://www.python.org/downloads/
+    python_security_minimums:
+      "3.11": "3.11.18"
+      "3.12": "3.12.16"
     # Reference currently installed deploy
     # instead of getting path from app version and git hash
     deploy: "{{ install_root }}/current/"
@@ -70,6 +75,16 @@
               {{ (repo_python_version_result.content | default('') | trim | default('N/A', true))
                  if repo_python_version_result.status | default(0) == 200 else 'N/A' }}
 
+    - name: Check repository Python pin against its branch minimum
+      vars:
+        pin: "{{ repo_python_version | default('') }}"
+        branch: "{{ pin.split('.')[:2] | join('.') }}"
+        minimum: "{{ python_security_minimums.get(branch, '') }}"
+      ansible.builtin.set_fact:
+        repo_python_below_minimum: >-
+          {{ pin is match('^[0-9]+[.][0-9]+[.][0-9]+$')
+             and minimum != '' and pin is version(minimum, '<', version_type='pep440') }}
+
     - name: Output Python versions per host
       ansible.builtin.debug:
         msg: >-
@@ -78,6 +93,32 @@
           deployed application python={{ app_python_version | default('N/A') }};
           repository {{ repo | default('N/A') }} @ {{ (gitref | default('N/A')) if repo is defined else 'N/A' }}
           .python-version={{ repo_python_version | default('N/A') }}
+
+    - name: Warn about repository Python pins below their branch minimum
+      run_once: true
+      vars:
+        outdated_pins: |-
+          {% for branch, minimum in python_security_minimums | dictsort %}
+          {% set group = namespace(pins=[], seen=[]) %}
+          {% for host in ansible_play_hosts | sort %}
+          {% set info = hostvars[host] %}
+          {% if info.repo_python_below_minimum | default(false) and info.repo_python_version.startswith(branch ~ '.') %}
+          {% set key = (info.repo_url, info.gitref) %}
+          {% if key not in group.seen %}
+          {% set group.seen = group.seen + [key] %}
+          {% set group.pins = group.pins + [info.repo ~ '@' ~ info.gitref ~ ': ' ~ info.repo_python_version] %}
+          {% endif %}
+          {% endif %}
+          {% endfor %}
+          {% if group.pins %}
+          Python {{ branch }} (minimum {{ minimum }}): {{ group.pins | join(', ') }}
+          {% endif %}
+          {% endfor %}
+      when: outdated_pins | trim | length > 0
+      ansible.builtin.debug:
+        msg: |-
+          WARNING: Repository .python-version pins below the security minimum:
+          {{ outdated_pins | trim }}
 
     - name: Warn when Markdown report is requested without version checks
       tags: [never, md]

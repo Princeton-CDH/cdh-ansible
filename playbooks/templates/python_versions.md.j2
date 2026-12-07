@@ -2,5 +2,5 @@
 | Host | Application | System Python | `python_version` (group_vars) | Application Python | Repository@ref | `.python-version` |
 | --- | --- | --- | --- | --- | --- | --- |
 {% for host in ansible_play_hosts | sort %}
-| {{ cell(host) }} | {{ cell(hostvars[host].app_name | default('')) }} | {{ cell(hostvars[host].system_python3_version) }} | {{ cell(hostvars[host].python_version | default('N/A')) }} | {{ cell(hostvars[host].app_python_version | default('')) }} | {{ cell(hostvars[host].repo ~ '@' ~ (hostvars[host].gitref | default('N/A')) if hostvars[host].repo is defined else 'N/A') }} | {{ cell(hostvars[host].repo_python_version | default('N/A')) }} |
+| {{ cell(host) }} | {{ cell(hostvars[host].app_name | default('')) }} | {{ cell(hostvars[host].system_python3_version) }} | {{ cell(hostvars[host].python_version | default('N/A')) }} | {{ cell(hostvars[host].app_python_version | default('')) }} | {{ cell(hostvars[host].repo ~ '@' ~ (hostvars[host].gitref | default('N/A')) if hostvars[host].repo is defined else 'N/A') }} | {{ cell(hostvars[host].repo_python_version | default('N/A')) }}{{ ' ⚠️' if hostvars[host].repo_python_below_minimum | default(false) else '' }} |
 {% endfor %}
