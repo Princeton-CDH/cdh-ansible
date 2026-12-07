@@ -22,3 +22,15 @@ export DJANGO_ENV="{{ runtime_env }}"
 export {{ name }}="{{ value }}"
 {% endfor %}
 {% endif %}
+
+# Like /etc/profile.d, but for this deploy user. Bash does not load these
+# files automatically. Other roles can install .sh fragments here; use
+# numeric prefixes (e.g. 50-python-venv.sh) when load order matters.
+if [ -n "${BASH_VERSION:-}" ]; then
+    for profile_fragment in "$HOME"/.profile.d/*.sh; do
+        if [ -f "$profile_fragment" ] && [ -r "$profile_fragment" ]; then
+            . "$profile_fragment"
+        fi
+    done
+    unset profile_fragment
+fi
