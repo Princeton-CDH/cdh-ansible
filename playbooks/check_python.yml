@@ -51,10 +51,18 @@
           system python3={{ system_python3_version }};
           deployed application python={{ app_python_version | default('N/A') }}
 
+    - name: Warn when Markdown report is requested without version checks
+      tags: [never, md]
+      run_once: true
+      when: "'md' in ansible_run_tags and 'all' not in ansible_run_tags"
+      ansible.builtin.debug:
+        msg: "WARNING: Use --tags all,md to run the version checks and generate the Markdown report. No report was written."
+
     - name: Save Python version report as markdown table
       # Include the untagged version checks with --tags all,md.
       tags: [never, md]
       run_once: true
+      when: "'all' in ansible_run_tags"
       block:
         - name: Write results to file
           ansible.builtin.template:
