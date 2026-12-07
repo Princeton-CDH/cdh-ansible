@@ -1,5 +1,5 @@
 # Report on python versions for web application servers.
-# Checks and outputs versions for system python3 and deployed application virtualenv.
+# Reports system, deployed, configured, and repository Python versions.
 #
 # Use the --limit option to run on a single host or host group, e.g.:
 #   ansible-playbook playbooks/check_python.yml --limit staging
@@ -44,12 +44,40 @@
           ansible.builtin.set_fact:
             app_python_version: "{{ app_py_version_result.stdout | replace('Python ', '') }}"
 
+    - name: Read .python-version from the configured repository ref
+      when: repo is defined and repo_url is defined and gitref is defined
+      vars:
+        repo_host: "{{ repo_url | urlsplit('hostname') }}"
+        repo_path: "{{ repo_url | urlsplit('path') | regex_replace('[.]git$', '') }}"
+        raw_python_version_url: >-
+          {{ ('https://gitlab.com' ~ repo_path ~ '/-/raw/' ~ (gitref | urlencode) ~ '/.python-version')
+             if repo_host == 'gitlab.com' else
+             ('https://raw.githubusercontent.com' ~ repo_path ~ '/' ~ (gitref | urlencode) ~ '/.python-version') }}
+      block:
+        - name: Fetch repository .python-version on the controller
+          when: repo_host in ['github.com', 'www.github.com', 'gitlab.com']
+          ansible.builtin.uri:
+            url: "{{ raw_python_version_url }}"
+            return_content: true
+            timeout: 10
+          delegate_to: localhost
+          register: repo_python_version_result
+          failed_when: false
+
+        - name: Store repository Python version
+          ansible.builtin.set_fact:
+            repo_python_version: >-
+              {{ (repo_python_version_result.content | default('') | trim | default('N/A', true))
+                 if repo_python_version_result.status | default(0) == 200 else 'N/A' }}
+
     - name: Output Python versions per host
       ansible.builtin.debug:
         msg: >-
           group vars python_version={{ python_version | default('N/A') }};
           system python3={{ system_python3_version }};
-          deployed application python={{ app_python_version | default('N/A') }}
+          deployed application python={{ app_python_version | default('N/A') }};
+          repository {{ repo | default('N/A') }} @ {{ (gitref | default('N/A')) if repo is defined else 'N/A' }}
+          .python-version={{ repo_python_version | default('N/A') }}
 
     - name: Warn when Markdown report is requested without version checks
       tags: [never, md]
