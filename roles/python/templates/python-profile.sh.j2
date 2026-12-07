@@ -3,6 +3,10 @@
 export UV_WORKING_DIR={{ current_deploy | quote }}
 APP_VENV="$UV_WORKING_DIR/.venv"
 export UV_PROJECT_ENVIRONMENT="$APP_VENV"
+# configure uv not to install development dependencies on servers or run sync on uv commands
+export UV_NO_DEV=1
+export UV_NO_SYNC=1
+
 
 # Change to the active release and activate its virtual environment.
 activate() {
