@@ -20,6 +20,9 @@ docs/_stray_hosts.csv
 docs/_antsibull/
 docs/roles/*_role.rst
 
+# ignore collections installed from ansible galaxy
+collections/ansible_collections/
+
 # ignore roles installed from ansible galaxy
 roles/geerlingguy.supervisor
 .ansible/roles

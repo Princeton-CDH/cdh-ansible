@@ -3,12 +3,6 @@
 # Uses pyproject.toml by default; installs from a requirements.txt file
 # if present and pyproject.toml is absent.
 
-- name: Ensure uv is installed
-  ansible.builtin.import_role:
-    name: build_dependencies
-    tasks_from: uv
-  tags: [python-deps, uv]
-
 - name: Create python virtual environment and install dependencies with uv
   become: true
   become_user: "{{ python_user }}"

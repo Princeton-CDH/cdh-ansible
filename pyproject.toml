@@ -3,11 +3,11 @@ name = "cdh-ansible"
 version = "0.0.1"
 requires-python = "==3.13.*"
 dependencies = [
-    "ansible==15.0.0",
+    "ansible==15.1.0",
     "ansible-builder==3.2.0",
-    "ansible-compat>=26.11.0",
-    "ansible-lint>=26.11.0",
-    "molecule==26.11.0",
+    "ansible-compat>=26.11.1",
+    "ansible-lint>=26.11.1",
+    "molecule==26.12.0",
     "molecule-plugins[docker]==26.11.0",
     "passlib",
     "yamllint",
@@ -28,7 +28,7 @@ docs = [
     "sphinxcontrib-jquery>=4.1",
     # antsibull-docs generates RST from ``meta/argument_specs.yml`` for
     # local roles surfaced through a shim collection at build time.
-    "antsibull-docs>=2.29.1",
+    "antsibull-docs>=2.29.2",
 ]
 
 [tool.uv]

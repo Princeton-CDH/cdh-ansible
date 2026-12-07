@@ -11,7 +11,7 @@ deploy_contexts:
   # - 'codecov/project'
 
 # run cron jobs on the first vm
-cronjob_host: "cdh-prosody1.princeton.edu"
+cronjob_host: "cdh-ppa1.princeton.edu"
 
 # configure scripts to run as cron jobs
 crontab:

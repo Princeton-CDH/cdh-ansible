@@ -23,6 +23,7 @@
 
     - name: Run compile messages
       ansible.builtin.import_tasks: compilemessages.yml
+      when: django_compilemessages | bool
 
     - name: Setup django media
       ansible.builtin.import_tasks: media.yml

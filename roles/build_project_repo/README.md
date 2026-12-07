@@ -60,9 +60,6 @@ The following sequence illustrates how the role moves code from GitHub to your p
 To run the generalized test suite:
 
     ```sh
-    # Set platform for Apple Silicon if necessary
-    export MOLECULE_DOCKER_PLATFORM=linux/arm64
-
     molecule converge
     molecule verify
     ```

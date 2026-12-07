@@ -28,6 +28,8 @@ install_root: "/srv/www/{{ app_name }}"
 django_local_settings_dest: "{{ deploy }}/{{ django_app }}/settings/local_settings.py"
 # configure app-specific local settings
 django_local_settings_template: "geniza_settings.py.j2"
+# compile translations (Hebrew, Arabic interface)
+django_compilemessages: true
 # uploaded media directory; must end with trailing slash for nginx
 # default media root is /srv/www/media/
 # media nfs path
