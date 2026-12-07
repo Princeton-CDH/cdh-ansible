@@ -28,6 +28,12 @@
         path: "{{ pyproject_toml_file }}"
       register: _pyproject_file
 
+    - name: Check for uv.lock file when pyproject.toml is present
+      ansible.builtin.stat:
+        path: "{{ python_app_path }}/uv.lock"
+      register: _uv_lock_file
+      when: _pyproject_file.stat.exists
+
     - name: Check for requirements.txt file # currently only ppa-django
       ansible.builtin.stat:
         path: "{{ python_requirements_file }}"
@@ -38,7 +44,8 @@
         - _pyproject_file.stat.exists
       ansible.builtin.command:
         # optional groups config TBD; extra args are currently htr only
-        cmd: "uv sync --no-dev {{ pip_install_extra_args }}"
+        # use lock file when it is present
+        cmd: "uv sync {{ '--locked' if _uv_lock_file.stat.exists else ''}} --no-dev {{ pip_install_extra_args }}"
 
     - name: Install python dependencies from requirements.txt
       when: _requirements_file.stat.exists
