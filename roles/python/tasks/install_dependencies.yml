@@ -16,8 +16,7 @@
   environment:
     # run all uv commands in application directory
     UV_WORKING_DIR: "{{ python_app_path }}"
-    # for backwards compatibilty, create and use virtualenv at the configured path;
-    # since this is not the uv default, it must be specified for every uv command that requires loading the environment
+    # set the uv virtualenv path in the environment in case it is changed from the uv default
     UV_PROJECT_ENVIRONMENT: "{{ python_venv_path }}"
   block:
     - name: Create python virtual environment with uv

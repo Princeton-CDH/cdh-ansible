@@ -14,14 +14,15 @@ Role Variables
 - `python_user`: the user account that will run python; should have access to `python_app_path`
 - `python_version`: version of python to be installed
 - `python_app_path`: location where this version of python will be used
-- `python_venv_path`: location to create the virtual environment; optional. default is `python_app_path/env`
-- `python_requirements_file`: path to `requirements.txt` file; optional. default is `python_app_path/requirements.txt`
+- `python_venv_path`: location to create the virtual environment; optional. default is `{{ python_app_path }}/.venv`
+- `python_requirements_file`: path to `requirements.txt` file; optional. default is `{{ python_app_path }}/requirements.txt`
+- `pyproject_toml_file`: path to `pyproject.toml` file for installing dependencies; default is `{{ python_app_path }}/pyproject.toml`
 
 Example Playbook
 ----------------
 
 ```yml
-    - hosts: myapp
-      roles:
-         - { role: python, python_version: "3.12", python_user: "conan" }
+- hosts: myapp
+  roles:
+    - { role: python, python_version: "3.12", python_user: "conan" }
 ```
