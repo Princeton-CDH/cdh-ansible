@@ -62,7 +62,7 @@ And for a staging host:
 To review the combined set of variables for a single machine, use `ansible-inventory`, e.g.:
 
 ```console
-ansible-inventory --host cdh-test-prosody1.princeton.edu
+ansible-inventory --host cdh-test-ppa1.princeton.edu
 ```
 
 ### Vaulted variables

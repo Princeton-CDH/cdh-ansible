@@ -16,4 +16,4 @@ replication_source_host: prosody_production
 # solr settings - using default solr 9 config from staging/all vars
 
 # run cron jobs on the first vm
-cronjob_host: "cdh-test-prosody1.princeton.edu"
+cronjob_host: "cdh-test-ppa1.princeton.edu"
