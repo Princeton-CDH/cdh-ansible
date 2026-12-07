@@ -1,0 +1,49 @@
+# Report on python versions for web application servers.
+# Checks and outputs versions for system python3 and deployed application virtualenv.
+#
+# Use the --limit option to run on a single host or host group, e.g.:
+#   ansible-playbook playbooks/check_python.yml --limit staging
+#   ansible-playbook playbooks/check_python.yml --limit prod
+#   ansible-playbook playbooks/check_python.yml --limit htr
+#
+- hosts: staging, prod
+  connection: ssh
+  remote_user: pulsys
+  vars:
+    # Reference currently installed deploy
+    # instead of getting path from app version and git hash
+    deploy: "{{ install_root }}/current/"
+    # python_venv_path is currently only set in python role defaults and not in host vars
+    python_venv_path: "{{ deploy }}{{ python_venv_path_prefix | default('') }}/env"
+  tasks:
+    - name: Check system python3 version
+      ansible.builtin.command: python3 --version
+      register: sys_py3_version_result
+      changed_when: false
+
+    - name: Store system python3 version output as fact
+      # output looks like "Python 3.13.18"; remove text so we keep only the numeric portion
+      ansible.builtin.set_fact:
+        system_python3_version: "{{ sys_py3_version_result.stdout | replace('Python ', '') }}"
+
+    - name: Output hostname and system python version
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }} system python3 version: {{ system_python3_version }}"
+
+    - name: Check application python3 version (if app_name is defined)
+      when: app_name is defined
+      block:
+        - name: Check application python3 version
+          ansible.builtin.command:
+            cmd: "{{ python_venv_path }}/bin/python --version"
+            chdir: "{{ deploy }}"
+          register: app_py_version_result
+          changed_when: false
+
+        - name: Store currently deployed python version output as fact
+          ansible.builtin.set_fact:
+            app_python_version: "{{ app_py_version_result.stdout | replace('Python ', '') }}"
+
+        - name: Output hostname and currently deployed application python version
+          ansible.builtin.debug:
+            msg: "{{ inventory_hostname }} deployed application python version: {{ app_python_version }}"
