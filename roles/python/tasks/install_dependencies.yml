@@ -13,9 +13,19 @@
       - pip
     # state: latest
 
+- name: Get installed pip version
+  become: true
+  become_user: "{{ python_user }}"
+  ansible.builtin.command: '{{ python_venv_path }}/bin/python -c "import importlib.metadata as m; print(m.version(''pip''))"'
+  register: python_venv_pip_version
+  changed_when: false
+
+# Only bootstrap when pip predates the known secure version; otherwise this
+# would downgrade pip every run and the next task would upgrade it again.
 - name: Install known secure version of pip
   become: true
   become_user: "{{ python_user }}"
+  when: python_venv_pip_version.stdout is version('26.2.2', '<')
   # per https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576
   ansible.builtin.command: '{{ python_venv_path }}/bin/python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"'
 
