@@ -1,50 +1,60 @@
 # Use uv for installing python dependencies
 
-* Status: proposed
-* Deciders: @rlkoeser, @laurejt
-* Date: 2026-12-02
+- Status: proposed
+- Deciders: @rlkoeser, @laurejt, @kayiwa
+- Date: 2026-12-02
 
 Technical Story: [#540](https://github.com/Princeton-CDH/cdh-ansible/issues/540), [#564](https://github.com/Princeton-CDH/cdh-ansible/issues/564)
 
 ## Context and Problem Statement
 
-With the recent [pip vulnerability](https://www.cve.org/CVERecord?id=CVE-2026-133949), we need to ensure that CDH applications and playbooks install and use safe versions of Python and `pip`.
+The CDH RSE team is increasingly using `uv` to manage python virtual environments and dependencies for current codebases, both for local development and continuous integration on GitHub Actions. We are also using `pyproject.toml` files to document python dependencies, and starting to make better use of optional and dev dependencies.
+
+We used to use `pip` and some older projects still document python dependencies `requirements.txt` files; CDH Ansible playbooks have been updated to support `pyproject.toml` but still rely on `pip` and `venv`.
+
+This divergence means that our deploy is inconsistent with development and CI; in some cases, older versions of `pip` may not support newer conventions in `pyproject.toml` dependencies which we are starting to use more.
 
 ## Considered Options
 
-1. Continue using `pip` but ensure that we are installing a safe version
-2. Switch to using `uv` for installing python dependencies
+1. Continue using `pip` but ensure that we use a new enough version to support newer `pyproject.toml` options.
+2. Switch to using `uv` for creating python virtual environments and installing python dependencies.
 
 ## Decision Outcome
 
-Switch to using `uv` for creating Python virtual environments and installing dependencies when deploying CDH applications.
-Since this option involves more architectural changes, we will adopt option 1 so that we can safely deploy applications during the time it takes to implement option 2. 
+- We will update the cdh-ansible `python` role to use `uv` for creating Python virtual environments and installing python dependencies when deploying CDH applications.
+- We will continue to support installation from `requirements.txt` files for legacy applications that have not yet migrated to `pyproject.toml`.
+- We will require a minimum secure version of `uv` and check that version is installed on all hosts before deploying applications.
+- Changes to the `python` role will add environment variables to disable installing development dependencies when running `uv` commands on servers.
 
-### Positive Consequences 
+### Positive Consequences
 
-* An application's python configurations are more centralized within the `pyproject.toml`
+- Deploy logic will be consistent with development and CI workflows and tooling.
+- Installing python dependencies should be faster.
+- We can make better use of dependency groups and optional dependencies by managing required python packages in `pyproject.toml` files.
+- When security vulnerabilities are discovered in python tooling, we can update to a secure version of `uv` across all projects.
 
+### Negative Consequences
 
-### Negative Consequences 
-
-* `uv`'s default location for a virtual environment does not align with the existing configuration
-
+- The default path for `uv` python virtual environment does not match our current path convention.
+  - We will mitigate by updating the `python_venv_path` ansible variable, which is the source of truth for accessing python for the deployed application.
+- By default, `uv` installs development dependencies, which we do not want installed on servers.
+  - We will use environment variables to disable this in playbook commands ([UV_NO_DEV](https://docs.astral.sh/uv/reference/environment/#uv_no_dev) and possibly [UV_NO_DEFAULT_GROUPS](https://docs.astral.sh/uv/reference/environment/#uv_no_default_groups))
+  - We will add the same environment variables to the `conan` profile to ensure that running `uv sync` or `uv run` on the servers does not unintentionally install development dependencies.
+- During the migration period, we may have duplicate package caching from `pip` and `uv` on servers, which will take up more disk space.
+- If we deploy a version of an application that has already been deployed, the old virtual environment will not be removed and re-created, which may take longer than just updating the existing virtual environment.
 
 ## Pros and Cons of the Options
 
 ### Continue using `pip`
 
-* Good, because it's faster to implement so it will reduce the time in which we cannnot safely deploy applications
-* Bad, because it will require more maintenance since we are pinning `pip` to a known, secure version
-  * Note that this is a more general problem, since `uv` also faces vulnerabilities
-* Bad, because we're no longer using `pip` in our development workflows
-* Bad, because `pip` cannot install from a `pyproject.toml`
+- Good, because fewer changes to require a minimum version that is secure and has the features we need.
+- Bad, because it will continue require maintenance to ensure we are using a new enough version.
+- Bad, because we're no longer using `pip` in our development workflows.
 
 ### Switch to `uv`
 
-* Good, because `uv` can manage both virtual environment creation and installing python dependencies
-* Good, because `uv` supports a variety of formats for listing dependencies (e.g., `pyproject.toml`, `requirements.txt`)
-* Good, because `uv` can read an application's static version from its `pyproject.toml`
-* Good, because `uv` has an option for excluding newer package versions craeted after some cutoff which can be either a specific date or a rolling window
-* Bad, because `uv` installs the dev group by default
-* Bad, because `uv`'s default configurations are not approprite for our setting, since we need to ensure that downstream tasks do not unintentionally modify the python environment
+- Good, because `uv` can manage both virtual environment creation and installing python dependencies
+- Good, because `uv` supports a variety of formats for listing dependencies (e.g., `pyproject.toml`, `requirements.txt`)
+- Good, because `uv` can read an application's static version from its `pyproject.toml`
+- Good, because `uv` has better support for excluding newer package versions based on specific cutoff dates or rolling windows, and also supports cooldown periods for package updates, which is useful for security and stability.
+- Bad, because `uv` installs the dev group by default;
