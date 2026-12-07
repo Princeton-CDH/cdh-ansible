@@ -17,4 +17,11 @@ uv run ansible-playbook playbooks/check_python.yml --limit htr
 
 Versions are printed as debug output, e.g. `<hostname> system python3 version: 3.13.18`.
 
-In future we may add structured output reporting.
+To also write a Markdown report on the controller, add `--tags all,md`:
+
+```sh
+uv run ansible-playbook playbooks/check_python.yml --limit staging --tags all,md \
+  -e "markdown_path=$PWD/python_versions.md"
+```
+
+Use `all,md`, not just `md`: `all` keeps the version checks that populate the report, and `md` opts in to writing it. Without `markdown_path`, the report is written to `python_versions.md` under `ANSIBLE_LOCAL_TEMP`, `TMPDIR`, or `/tmp`, in that order.

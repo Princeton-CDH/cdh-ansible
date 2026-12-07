@@ -9,12 +9,16 @@
 - hosts: staging, prod
   connection: ssh
   remote_user: pulsys
+  strategy: linear
   vars:
     # Reference currently installed deploy
     # instead of getting path from app version and git hash
     deploy: "{{ install_root }}/current/"
     # python_venv_path is currently only set in python role defaults and not in host vars
     python_venv_path: "{{ deploy }}{{ python_venv_path_prefix | default('') }}/env"
+    # local temp directory for writing markdown report on controller (localhost)
+    local_tmp_dir: "{{ lookup('ansible.builtin.env', 'ANSIBLE_LOCAL_TEMP') or lookup('ansible.builtin.env', 'TMPDIR') or '/tmp' }}"
+    markdown_path: "{{ local_tmp_dir.rstrip('/') }}/python_versions.md"
   tasks:
     - name: Check system python3 version
       ansible.builtin.command: python3 --version
@@ -48,11 +52,22 @@
           ansible.builtin.debug:
             msg: "{{ inventory_hostname }} deployed application python version: {{ app_python_version }}"
 
-    - name: Write Markdown Python version report on the controller
-      ansible.builtin.template:
-        src: python_versions.md.j2
-        dest: "{{ python_versions_markdown_path }}"
-        mode: "0644"
-      delegate_to: localhost
+    - name: Save Python version report as markdown table
+      # Include the untagged version checks with --tags all,md.
+      tags: [never, md]
       run_once: true
-      when: (python_versions_markdown_path | default('') | length) > 0
+      block:
+        - name: Write results to file
+          ansible.builtin.template:
+            src: python_versions.md.j2
+            dest: "{{ markdown_path }}"
+            mode: "0644"
+          delegate_to: localhost
+        - name: Output location of markdown report
+          ansible.builtin.debug:
+            msg: |-
+              Python version information written out as markdown table to {{ markdown_path }}
+              Copy to clipboard with pbcopy or output to terminal with cat:
+
+              pbcopy < {{ markdown_path | quote }}
+              cat -- {{ markdown_path | quote }}
