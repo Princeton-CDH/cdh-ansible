@@ -47,3 +47,12 @@
         - name: Output hostname and currently deployed application python version
           ansible.builtin.debug:
             msg: "{{ inventory_hostname }} deployed application python version: {{ app_python_version }}"
+
+    - name: Write Markdown Python version report on the controller
+      ansible.builtin.template:
+        src: python_versions.md.j2
+        dest: "{{ python_versions_markdown_path }}"
+        mode: "0644"
+      delegate_to: localhost
+      run_once: true
+      when: (python_versions_markdown_path | default('') | length) > 0
