@@ -21,7 +21,9 @@
     - deploy_user
     - build_dependencies
     - build_project_repo
-    - postgresql
+    - role: pulibrary.princeton_ansible.psql_client
+      tags:
+        - postgresql
     - passenger
     - configure_logging
     - django

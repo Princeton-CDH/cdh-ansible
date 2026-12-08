@@ -93,6 +93,19 @@ postgres_host: lib-postgres-prod1.princeton.edu
 # postgres admin user
 postgres_admin_user: postgres
 
+# pulibrary.princeton_ansible.psql_client (database, user, pg_hba, backup)
+# The cdh-test hosts have no reverse DNS, so pg_hba also needs their IP.
+postgres_pg_hba_client_ip: true
+# Dump the app database before every deploy (htr turns this off).
+postgres_backup_enabled: true
+# python3-dev and libpq-dev are needed to build psycopg2 in the app venvs.
+postgres_debian_client_packages:
+  - "postgresql-client-{{ postgres_version }}"
+  - libpq5
+  - libpq-dev
+  - python3-dev
+  - python3-psycopg2
+
 # location for snapshot db backup when deploying
 # db_backup_path: "/home/{{ deploy_user }}/backups/pre-{{ version }}-{{ short_hash }}.sql"
 
