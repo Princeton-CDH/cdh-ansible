@@ -1,25 +1,24 @@
 ---
-
 # GitHub settings
 # use local environment variable if set; use vaulted cdh-info deploy token otherwise
 github_token: '{{ lookup("env", "ANSIBLE_GITHUB_TOKEN", default=vault_github_deploy_token) }}'
 api_base: https://api.github.com
-deployments_endpoint: '{{api_base}}/repos/{{ repo }}/deployments'
+deployments_endpoint: "{{api_base}}/repos/{{ repo }}/deployments"
 # runtime env is set in the playbook; defaults to staging,
 # override when deploying to production
 runtime_env: "staging"
-deploy_description: 'Deploying {{ gitref }} to {{ runtime_env }}'
+deploy_description: "Deploying {{ gitref }} to {{ runtime_env }}"
 # default for production contexts
 deploy_contexts:
-    - 'continuous-integration/travis-ci/push'
-    - 'codecov/project'
-    - 'codecov/patch'
+  - "continuous-integration/travis-ci/push"
+  - "codecov/project"
+  - "codecov/patch"
 
 # email_host_password
-email_host_password: '{{ vault_email_host_password }}'
+email_host_password: "{{ vault_email_host_password }}"
 
 # debug setting, False for all unless overriden explicitly
-debug_setting: 'False'
+debug_setting: "False"
 
 # generate a mezzanine nevercache key
 # chooses a random number from 0 to 99999, adds a random salt, and hashes using
@@ -28,42 +27,42 @@ secret_key: '{{ 99999 |random|string|password_hash("sha256") }}'
 nevercache_key: '{{ 99999 |random|string|password_hash("sha256") }}'
 
 # Database configurations -- overriden by group_vars vaults as needed
-db_name: '{{ vault_db_name }}'
-db_password: '{{ vault_db_password }}'
+db_name: "{{ vault_db_name }}"
+db_password: "{{ vault_db_password }}"
 # by default, assume apps are using postgres
-db_host: '{{ postgres_host }}'
-db_username: '{{ vault_db_username }}'
+db_host: "{{ postgres_host }}"
+db_username: "{{ vault_db_username }}"
 
 # Solr configurations
 solr_url: '{{ vault_solr_url | default("") }}'
 solr_admin_url: '{{ vault_solr_admin_url | default("") }}'
 
 # The template directory (as a relative path from the top of repository)
-templates_dir: 'templates/'
+templates_dir: "templates/"
 # standard variable for all repositories that use GitHub
-repo_url: 'https://www.github.com/{{ repo }}.git'
+repo_url: "https://www.github.com/{{ repo }}.git"
 # home directory (on remote)
-home: '{{ ansible_facts.env.HOME }}'
+home: "{{ ansible_facts.env.HOME }}"
 # default to using main unless set otherwise; use default if ref is empty string
 gitref: '{{ ref | default("main", true) }}'
 # default install root
-install_root: '/srv/www/{{ app_name }}'
+install_root: "/srv/www/{{ app_name }}"
 # current deploy default location
 current_deploy: "{{ install_root }}/current"
 
 # Clone root (where deploy user clones repo)
 clone_root: "/home/{{ deploy_user }}/repos"
 # short hash for Git reference
-short_hash: '{{ repo_info.after[0:6] }}'
+short_hash: "{{ repo_info.after[0:6] }}"
 # Path of the deploy directory. Generated from vars above and build_project_repo
-deploy: '{{ install_root }}/{{ version }}-{{ short_hash }}'
+deploy: "{{ install_root }}/{{ version }}-{{ short_hash }}"
 # python app version. Generated in build_project_repo
-version: '{{ python_app_version }}'
+version: "{{ python_app_version }}"
 # logging directory
-logging_dir: '{{ install_root }}/logs'
+logging_dir: "{{ install_root }}/logs"
 # logging file
-logging_path: '{{ logging_dir }}/{{ django_app }}.log'
-django_logging_path: '{{ logging_path }}'  # copy to django role variable
+logging_path: "{{ logging_dir }}/{{ django_app }}.log"
+django_logging_path: "{{ logging_path }}" # copy to django role variable
 
 # allow any host for applications behind PUL load balancer (setting used in django role)
 django_allowed_hosts:
@@ -77,7 +76,7 @@ python_version: "3.12"
 python_venv_prompt: "{{ app_name }}-{{ version }}-{{ short_hash }}"
 
 # custom hook for requirements, allows for override to use lock or txt
-requirements_type: 'txt'
+requirements_type: "txt"
 
 # CSP configuration -- two urls, one for read only, one for enforce
 # first is used in staging, rest in production
@@ -111,15 +110,14 @@ django_db_host: "{{ application_db_host }}"
 # (requires including pul timezone role in playbook)
 timezone: America/New_York
 
-
 ## replication playbook settings
 timestamp: "{{ ansible_facts['date_time'].date }}"
 deploy_user: "conan"
-deploy_user_uid: 1002  # TigerData permissions are based on uid, so set explicitly
-dest_backup_dir : "/tmp/migrate/"
+deploy_user_uid: 1002 # TigerData permissions are based on uid, so set explicitly
+dest_backup_dir: "/tmp/migrate/"
 dest_backup_path: "{{ dest_backup_dir }}{{ db_backup_filename }}"
 dest_media_backup_path: "{{ dest_backup_dir }}{{ media_backup_filename}}"
-backup_dir : "/home/{{ deploy_user }}/migrate/"
+backup_dir: "/home/{{ deploy_user }}/migrate/"
 db_backup_filename: "{{ timestamp }}_{{ application_db_name }}.sql.bz2"
 db_backup_path: "{{ backup_dir }}{{ db_backup_filename }}"
 media_backup_filename: "{{ timestamp }}_{{ app_name }}_media.tar.gz"
@@ -127,7 +125,7 @@ media_backup_path: "{{ backup_dir }}{{ media_backup_filename}}"
 ## nfs prod server
 nfs_server: "lib-fs-prod.princeton.edu"
 nfs_host_server: "lib-fs-prod.princeton.edu"
-nfs_enabled: true   # enable nfs by default; opt-out where not needed
+nfs_enabled: true # enable nfs by default; opt-out where not needed
 # in production, idmap seems to be set to princeton.edu rather than full host server name
 nfs_domain: "princeton.edu"
 
@@ -139,7 +137,6 @@ tigerdata_mount_port: 2049
 tigerdata_cdh_group: "cdh"
 tigerdata_cdh_gid: 30369
 tigerdata_mount_dir: /mnt/tigerdata/cdh
-
 
 ## pulibrary.princeton_ansible.common role
 # the common role gates hostname, mirror, and dua tasks on this

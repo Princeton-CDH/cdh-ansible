@@ -70,7 +70,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -162,21 +162,21 @@ cronjob_host: "cdh-geniza1.princeton.edu"
 crontab:
   - name: "{{ app_name }} reindex"
     special_time: daily
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ passenger_app_root }}/env/bin/python{{ python_version }} {{ passenger_app_root }}/manage.py index --no-progress >> {{ logging_dir }}/index.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py index --no-progress >> {{ logging_dir }}/index.log 2>&1"
     state: absent
     # disable for now; remove after TEI migration is complete
   - name: "{{ app_name }} sync transcriptions"
     special_time: hourly
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ passenger_app_root }}/env/bin/python{{ python_version }} {{ passenger_app_root }}/manage.py sync_transcriptions -v 0 >> {{ logging_dir }}/sync_transcriptions.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py sync_transcriptions -v 0 >> {{ logging_dir }}/sync_transcriptions.log 2>&1"
     state: absent
     # disable until TEI migration is complete
   - name: "{{ app_name }} sync annotation export"
     minute: "*/5" # run every five minutes
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ passenger_app_root }}/env/bin/python{{ python_version }} {{ passenger_app_root }}/manage.py sync_annotation_export -v 0 >> {{ logging_dir }}/sync_export.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py sync_annotation_export -v 0 >> {{ logging_dir }}/sync_export.log 2>&1"
     state: present
   - name: "{{ app_name }} metadata export "
     minute: "*/30" # run every thirty minutes for now (footnote export takes ~10 min)
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ passenger_app_root }}/env/bin/python{{ python_version }} {{ passenger_app_root }}/manage.py export_metadata -ws -v 0 >> {{ logging_dir }}/sync_metadata_export.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py export_metadata -ws -v 0 >> {{ logging_dir }}/sync_metadata_export.log 2>&1"
     state: present
 
 # npm_for staging
