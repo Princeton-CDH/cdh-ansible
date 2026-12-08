@@ -20,8 +20,8 @@ dependencies:
   - role: setup
   - role: python
     vars:
-      # pass through python variables to django equivalents,
-      # *with* inventory host/group overrides
+      # Configure the Python dependency from Django's settings,
+      # including inventory overrides of the django_* variables.
       python_app_path: "{{ django_app_path }}"
       python_user: "{{ django_user }}"
       python_venv_path: "{{ django_venv_path }}"

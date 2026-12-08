@@ -158,24 +158,26 @@ deploy_contexts:
 cronjob_host: "cdh-geniza1.princeton.edu"
 
 # configure scripts to run as cron jobs
+# Keep cron on the live release for both Python and manage.py.
+geniza_cron_app_path: "/var/www/{{ symlink }}"
 crontab:
   - name: "{{ app_name }} reindex"
     special_time: daily
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py index --no-progress >> {{ logging_dir }}/index.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ geniza_cron_app_path }}/.venv/bin/python {{ geniza_cron_app_path }}/manage.py index --no-progress >> {{ logging_dir }}/index.log 2>&1"
     state: absent
     # disable for now; remove after TEI migration is complete
   - name: "{{ app_name }} sync transcriptions"
     special_time: hourly
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py sync_transcriptions -v 0 >> {{ logging_dir }}/sync_transcriptions.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ geniza_cron_app_path }}/.venv/bin/python {{ geniza_cron_app_path }}/manage.py sync_transcriptions -v 0 >> {{ logging_dir }}/sync_transcriptions.log 2>&1"
     state: absent
     # disable until TEI migration is complete
   - name: "{{ app_name }} sync annotation export"
     minute: "*/5" # run every five minutes
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py sync_annotation_export -v 0 >> {{ logging_dir }}/sync_export.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ geniza_cron_app_path }}/.venv/bin/python {{ geniza_cron_app_path }}/manage.py sync_annotation_export -v 0 >> {{ logging_dir }}/sync_export.log 2>&1"
     state: present
   - name: "{{ app_name }} metadata export "
     minute: "*/30" # run every thirty minutes for now (footnote export takes ~10 min)
-    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ python_venv_path }}/bin/python {{ passenger_app_root }}/manage.py export_metadata -ws -v 0 >> {{ logging_dir }}/sync_metadata_export.log 2>&1"
+    job: "env DJANGO_ENV=staging bin/cron-wrapper {{ geniza_cron_app_path }}/.venv/bin/python {{ geniza_cron_app_path }}/manage.py export_metadata -ws -v 0 >> {{ logging_dir }}/sync_metadata_export.log 2>&1"
     state: present
 
 # npm_for staging

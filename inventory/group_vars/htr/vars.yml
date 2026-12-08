@@ -68,6 +68,7 @@ clone_root: "/home/{{ deploy_user }}/repos"
 install_root: "/srv/www/{{ app_name }}"
 
 # escriptorium django app is nested under app/ folder to separate from frontend code
+passenger_app_name: "{{ app_name }}"
 passenger_app_root: "/var/www/{{ app_name }}/app"
 passenger_startup_file: "{{ wsgi_path }}"
 passenger_static_path: "{{ passenger_app_root }}/static/"
@@ -205,7 +206,7 @@ supervisor_programs:
   # based on the command used in the docker-compose
   # daphne --bind 0.0.0.0 --port 5000 -v 1 escriptorium.asgi:application
   - name: "django_channels"
-    command: "{{ python_venv_path }}/bin/daphne --bind 0.0.0.0 --port 5000 -v 1 escriptorium.asgi:application"
+    command: "{{ django_venv_path }}/bin/daphne --bind 0.0.0.0 --port 5000 -v 1 escriptorium.asgi:application"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -230,7 +231,7 @@ supervisor_programs:
     state: absent
 
   - name: "celery-main"
-    command: "{{ python_venv_path }}/bin/celery -A escriptorium worker -Q default --concurrency 1 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q default --concurrency 1 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -247,7 +248,7 @@ supervisor_programs:
       stopasgroup=true
 
   - name: "celery-gpu"
-    command: "{{ python_venv_path }}/bin/celery -A escriptorium worker -Q gpu --concurrency 8 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q gpu --concurrency 8 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -264,7 +265,7 @@ supervisor_programs:
       stopasgroup=true
 
   - name: "celery-live"
-    command: "{{ python_venv_path }}/bin/celery -A escriptorium worker -Q live --concurrency 8 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q live --concurrency 8 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -281,7 +282,7 @@ supervisor_programs:
       stopasgroup=true
 
   - name: "celery-low-priority"
-    command: "{{ python_venv_path }}/bin/celery -A escriptorium worker -Q low-priority --concurrency 7 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q low-priority --concurrency 7 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -309,5 +310,5 @@ crontab:
   - name: "{{ app_name }} cleanup exports"
     minute: 0
     hour: 3
-    job: "DJANGO_SETTINGS_MODULE=escriptorium.local_settings bin/cron-wrapper {{ python_venv_path }}/bin/python{{ python_version }} {{ django_app_path }}/manage.py cleanup_exports >> {{ logging_dir }}/cleanup_exports.log 2>&1"
+    job: "DJANGO_SETTINGS_MODULE=escriptorium.local_settings bin/cron-wrapper {{ django_venv_path }}/bin/python {{ django_app_path }}/manage.py cleanup_exports >> {{ logging_dir }}/cleanup_exports.log 2>&1"
     state: present
