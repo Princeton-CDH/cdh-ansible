@@ -30,3 +30,22 @@
   become: true
   when: running_on_server
   tags: [always, uv]
+
+- name: Build dependencies - check minimum uv version
+  when: running_on_server and not ansible_check_mode
+  tags: [always, uv]
+  block:
+    - name: Read installed uv version
+      ansible.builtin.command: /snap/bin/astral-uv --version
+      register: uv_version_result
+      changed_when: false
+
+    - name: Assert uv meets the minimum version
+      ansible.builtin.assert:
+        that:
+          - >-
+            uv_version_result.stdout.split()[1]
+            is version(min_uv_version, '>=', version_type='semver')
+        fail_msg: >-
+          Expected uv >= {{ min_uv_version }},
+          got {{ uv_version_result.stdout }}
