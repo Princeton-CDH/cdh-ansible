@@ -32,8 +32,6 @@ django_app_path: "{{ deploy }}/app"
 python_venv_path: "{{ django_venv_path }}"
 # wsgi file relative to passenger app root
 wsgi_path: "escriptorium/wsgi.py"
-# prefix for activate shortcut in conan profile
-#python_venv_path_prefix: "app/"
 
 # symlink for web application
 symlink: "{{ app_name }}"
