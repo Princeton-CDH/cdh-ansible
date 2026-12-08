@@ -22,7 +22,7 @@ This role manages the creation and configuration of a dedicated deployment user 
 
 - **Developer Experience**:
 
-  - Deploys a `.profile` (bash profile) with automated virtualenv activation (the `activate` alias).
+  - Deploys a `.profile` that loads Bash login configuration from `~/.profile.d/`, so other roles can extend it without editing the managed profile.
 
   - Adds a `.bash_aliases` file for the `ansible_user` (e.g., `pulsys`) to allow quick `sudo su -` access to the deploy user.
 
@@ -34,8 +34,12 @@ This role manages the creation and configuration of a dedicated deployment user 
 | `deploy_user_uid`         | *Required*  | The UID for the user (must match GID).                                 |
 | `deploy_user_shell`       | `/bin/bash` | Default shell for the user.                                            |
 | `webapp_group`            | `www-data`  | The webserver group on the target system.                              |
-| `single_app`              | `true`      | If true, the bash profile defaults to activating a single environment. |
-| `python_venv_path_prefix` | `""`        | Optional prefix for the Python virtual environment path.               |
+
+## Login Profile
+
+The role creates `/home/{{ deploy_user }}/.profile.d/` with mode `0700`, owned by the deploy user and group. When Bash reads `.profile`, it exports `DJANGO_ENV` and any configured `deploy_env_vars`, then sources readable `.sh` files in `~/.profile.d/` in glob order. Use numeric prefixes such as `50-` when load order matters.
+
+The `deploy_user` role no longer configures Python virtualenv activation directly. Run the [`python` role](../python/) after `deploy_user` to install `50-python-venv.sh` when `python_user` is the deploy user and `current_deploy` is defined. The fragment configures `uv` for the active release and defines an `activate` function that changes to that release and activates its `.venv`. Activation runs automatically only in interactive shells and only when the activation script is readable.
 
 ## SSH Configuration Details
 
