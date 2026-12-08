@@ -1,0 +1,18 @@
+---
+###
+# Variables shared by all qa deploys.
+# The qa group is a child of staging, so anything not set here
+# (gitref, nfs, observability, deploy_contexts, ...) comes from staging.
+###
+
+runtime_env: "qa"
+
+# PUL qa VM (postgres v15)
+postgres_host: lib-postgres-qa1.princeton.edu
+
+# qa points at the production solr 9 cluster
+solr_url: "http://lib-solr9-prod.princeton.edu:8983/solr/"
+solr_admin_url: "{{ solr_url }}admin/cores"
+zk_host: "lib-zk4:2181,lib-zk5:2181,lib-zk6:2181"
+solr_server: "{{ groups['solr9_qa'][0] }}"
+solr_version: 9
