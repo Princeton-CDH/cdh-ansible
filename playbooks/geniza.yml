@@ -29,7 +29,9 @@
     - deploy_user
     - build_dependencies
     - build_project_repo
-    - postgresql
+    - role: pulibrary.princeton_ansible.psql_client
+      tags:
+        - postgresql
     - passenger
     - geniza_setup
     - build_npm

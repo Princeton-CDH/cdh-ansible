@@ -24,7 +24,9 @@
     - deploy_user
     - build_dependencies
     - build_project_repo
-    - postgresql
+    - role: pulibrary.princeton_ansible.psql_client
+      tags:
+        - postgresql
     - passenger
     - build_npm
     - run_webpack   # dependency for collectstatic

@@ -29,7 +29,9 @@
     - deploy_user
     - build_dependencies
     - build_project_repo
-    - postgresql
+    - role: pulibrary.princeton_ansible.psql_client
+      tags:
+        - postgresql
     - passenger
     - nodejs # dependency for django collectstatic
     - configure_logging # logging directory must exist before running django commands
