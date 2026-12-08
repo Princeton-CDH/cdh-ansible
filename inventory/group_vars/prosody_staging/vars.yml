@@ -17,3 +17,9 @@ replication_source_host: prosody_production
 
 # run cron jobs on the first vm
 cronjob_host: "cdh-test-ppa1.princeton.edu"
+
+# The app connects through PgCat (lib-postgres-staging.princeton.edu, see
+# pulibrary/princeton_ansible nomad/pgcat). postgres_host stays the real
+# server for pg_hba, database setup, backups and replicate.yml.
+db_host: lib-postgres-staging.princeton.edu
+application_db_host: lib-postgres-staging.princeton.edu
