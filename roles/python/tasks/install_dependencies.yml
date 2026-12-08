@@ -73,43 +73,39 @@
           uv pip install --python {{ python_venv_path | quote }} {{ python_extra_packages }}
       when: python_extra_packages is defined # currently prodigy/htr only
 
-    # Check the app's runtime CA bundle without changing dependencies.
-    - name: Validate the application certifi version
-      tags: python-extra-deps
+    # Validate installed packages without changing dependencies.
+    - name: Check minimum versions of python packages in application virtualenv
+      tags: python-checks
       block:
-        - name: Read certifi version from the application virtual environment
-          ansible.builtin.command:
-            argv:
-              - uv
-              - pip
-              - show
-              - --python
-              - "{{ python_venv_path }}/bin/python"
-              - certifi
-          register: _python_certifi_show
+        - name: Use uv pip list to report python package versions
+          ansible.builtin.command: uv pip list --format=json
+          register: _uv_pip_list
           changed_when: false
-          failed_when: >-
-            _python_certifi_show.rc != 0 and not (
-              _python_certifi_show.rc == 1 and
-              _python_certifi_show.stderr ==
-              'warning: Package(s) not found for: certifi')
 
-        - name: Require a patched certifi version when installed
+        - name: Enforce minimum versions for installed packages
           vars:
-            _python_certifi_version: >-
-              {{ _python_certifi_show.stdout |
-                 regex_findall('(?m)^Version: (\S+)$') | first }}
+            _installed_packages: >-
+              {{ _uv_pip_list.stdout | default('[]', true) | from_json }}
+            _package_name: >-
+              {{ package_minimum.key | lower | regex_replace('[-_.]+', '-') }}
+            _installed_versions: >-
+              {{ _installed_packages | selectattr('name', 'equalto', _package_name)
+                 | map(attribute='version') | list }}
           ansible.builtin.assert:
             that:
               - >-
-                _python_certifi_version is version(
-                  python_min_certifi_version, '>=', version_type='pep440')
+                (_installed_versions | first) is version(
+                  package_minimum.value, '>=', version_type='pep440')
             fail_msg: >-
-              certifi {{ _python_certifi_version }} in
+              {{ _package_name }} {{ _installed_versions | first }} in
               {{ python_venv_path }} is below the minimum
-              ({{ python_min_certifi_version }}).
+              ({{ package_minimum.value }}).
               Update the application's lockfile or requirements and redeploy.
             quiet: true
+          loop: "{{ python_min_package_versions | dict2items }}"
+          loop_control:
+            loop_var: package_minimum
+            label: "{{ package_minimum.key }}"
           when:
-            - _python_certifi_show is not skipped
-            - _python_certifi_show.rc == 0
+            - _uv_pip_list is not skipped
+            - _installed_versions | length > 0
