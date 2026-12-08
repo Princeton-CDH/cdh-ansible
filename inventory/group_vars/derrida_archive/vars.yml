@@ -16,15 +16,15 @@ python_version: "3.12"
 # symlink to current deploy in /var/www
 symlink: "{{ app_name }}"
 # no versioning within archive app, just call it 1.0
-version: '1.0'
+version: "1.0"
 # configure where virtualenv should be created;
 # normally set by django role, but we don't use that
 python_app_path: "{{ deploy }}"
 
-passenger_app_root: "/var/www/{{ app_name }}"
+passenger_app_name: "{{ app_name }}"
 passenger_server_name: "derridas-margins.princeton.edu"
 passenger_startup_file: "wsgi.py"
-passenger_python: "{{ passenger_app_root }}/env/bin/python"
+
 # path to static files for use in nginx config
 passenger_static_path: "{{ passenger_app_root }}/static"
 passenger_nginx_site_template: "derrida_wayback_proxy.conf.j2"

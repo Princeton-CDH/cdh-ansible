@@ -48,10 +48,9 @@ application_db_name: "cdh_geniza"
 application_db_host: "{{ postgres_host }}"
 
 # set defaults for princeton; override for other environments
-passenger_app_root: "/var/www/{{ app_name }}"
+passenger_app_name: "{{ app_name }}"
 passenger_server_name: "geniza.princeton.edu"
 passenger_startup_file: "{{ app_name }}/wsgi.py"
-passenger_python: "{{ passenger_app_root }}/env/bin/python"
 
 # write nginx access logs as JSON for the otel collector
 nginx_access_log_format: json

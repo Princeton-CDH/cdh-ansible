@@ -35,7 +35,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -60,10 +60,9 @@ clone_root: "/home/{{ deploy_user }}/repos"
 install_root: "/srv/www/{{ app_name }}"
 
 # set passenger defaults for production; override for other environments
-passenger_app_root: "/var/www/{{ app_name }}"
+passenger_app_name: "{{ app_name }}"
 passenger_server_name: "shakespeareandco.princeton.edu"
 passenger_startup_file: "{{ app_name }}/wsgi.py"
-passenger_python: "{{ passenger_app_root }}/env/bin/python"
 
 # pul deploy user
 deploy_user: "conan"
