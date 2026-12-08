@@ -150,6 +150,7 @@ deploy_env_vars:
 # single deploy path - no versioning, no nesting
 deploy: "{{ install_root }}"
 current_deploy: "{{ install_root }}"
+current_deploy_venv_path: "{{ current_deploy }}/app/.venv"
 python_app_path: "{{ deploy }}"
 python_venv_prompt: "escriptorium"
 # default requirements file is directly under the app; escriptorium has it nested

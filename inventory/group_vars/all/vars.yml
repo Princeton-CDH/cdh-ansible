@@ -49,6 +49,8 @@ gitref: '{{ ref | default("main", true) }}'
 install_root: "/srv/www/{{ app_name }}"
 # current deploy default location
 current_deploy: "{{ install_root }}/current"
+current_deploy_venv_path: "{{ current_deploy }}/.venv"
+current_deploy_python: "{{ current_deploy_venv_path }}/bin/python"
 
 # Clone root (where deploy user clones repo)
 clone_root: "/home/{{ deploy_user }}/repos"

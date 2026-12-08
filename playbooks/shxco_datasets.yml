@@ -5,13 +5,6 @@
   hosts: shxco_{{ runtime_env | default('staging') }}
   connection: ssh
   remote_user: pulsys
-  vars:
-    # update currently deployed config,
-    # instead of getting path from app version and git hash
-    deploy: "{{ install_root }}/current"
-    # set python env path based on current deploy
-    # normally set in django role defaults
-    django_venv_path: "{{ deploy }}/env"
   tasks:
     - name: Make sure data export tmpdir exists
       ansible.builtin.file:
@@ -60,8 +53,8 @@
     - name: Run export manage commands and output data in temp directory
       community.general.django_manage:
         command: "{{ item }} -d {{ dataset_output_path }} -v 0"
-        app_path: "{{ django_app_path }}"
-        virtualenv: "{{ django_venv_path }}"
+        app_path: "{{ current_deploy }}"
+        virtualenv: "{{ current_deploy_venv_path }}"
       run_once: true
       become: true
       become_user: "{{ deploy_user }}"

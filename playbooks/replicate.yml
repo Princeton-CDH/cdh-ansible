@@ -202,8 +202,8 @@
         become_user: "{{ deploy_user }}"
         community.general.django_manage:
           command: migrate
-          project_path: "{{ install_root }}/current"
-          virtualenv: "{{ install_root }}/current/env/"
+          project_path: "{{ current_deploy }}"
+          virtualenv: "{{ current_deploy_venv_path }}"
         environment:
           DJANGO_ENV: staging
           # django env must be set because it currently defaults to development,
