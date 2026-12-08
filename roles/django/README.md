@@ -1,12 +1,23 @@
 django
 ======
 
-This role installs local settings, runs migrations and `collectstatic`, and configures the media directory. It can also compile translations and install licensed fonts. Individual task files can be called separately.
+This role provides common tasks for configuring and running Django applications:
+
+- install local settings
+- run migrations
+- run `collectstatic`
+- configure the media directory
+- compile translations (optional)
+- install licensed fonts (optional)
+
+Logic is strutured as individual task files for easier reuse.
 
 Requirements
 ------------
 
-The Django application must already be checked out. Set `runtime_env` to the value the application expects in `DJANGO_ENV`.
+This role assumes that the Django application has already been checked out and is ready for configuration.
+
+The `runtime_env` variable is used as the application `DJANGO_ENV`.
 
 Role Variables
 --------------
@@ -19,34 +30,37 @@ main config
 - `django_app`: Name of the django application; default `myapp`
 - `django_app_path`: Full path to the django application on the remote host; default `/srv/www/{{ django_app }}`
 - `django_user`: User that runs Django management commands; defaults to `{{ ansible_user }}`
-- `django_venv_path`: Path to the Python virtual environment; defaults to `{{ django_app_path }}/.venv`, following uv's naming convention. Override this for applications that use a different location.
-- `django_compilemessages`: Run `compilemessages`; defaults to `false`. Enable for applications with translations. GNU gettext must be installed; include the `setup` tag to install it through this role.
+- `django_venv_path`: Path to the Python virtual environment; defaults to `{{ django_app_path }}/.venv`; based on `uv` default naming convention. Override this for applications that use a different location.
+- `django_compilemessages`: Run `compilemessages` ; defaults to `false`. Enable for applications with translations. GNU gettext must be installed; include the `setup` tag to install it through this role.
 - `django_logging_path`: Log file path; defaults to `/srv/www/{{ django_app }}/logs/{{ django_app }}.log`
 - `django_log_format`: Log format; defaults to `text`. Use `json` for structured logs.
 
 django settings config
 ^^^^^^^^^^^^^^^^^^^^^^
+
 - `django_local_settings_template`: Defaults to `local_settings.py.j2`; override to use a custom template
-- `django_local_settings_dest`: Defaults to `{{ django_app_path }}/{{ django_app }}/local_settings.py`
-- `django_secret_key`: secret key for local settings; default `changeme`, please change
+- `django_local_settings_dest`: Path for local settings on the application server; defaults to `{{ django_app_path }}/{{ django_app }}/local_settings.py`
+- `django_secret_key`: secret key for local settings; default `changeme` is a placeholder only and should be overridden.
 - `django_debug`: debug setting for local settings, default `false`
 - `django_allowed_hosts`: List of allowed hosts; defaults to `localhost` and `{{ ansible_facts['hostname'] }}`
 - `django_test_warning`: configuration for django show test warning; default `false`
 
 database config
 ^^^^^^^^^^^^^^^
+
 - `django_db_backend`: last portion of db backend for settings; default `postgresql`
 - `django_db_name`: database name, default `{{ django_app }}`
 - `django_db_user`: database user, default `{{ django_app }}`
 - `django_db_host`: database server hostname, default `localhost`
-- `django_db_password`: database password for user, default `changeme`,  please change
+- `django_db_password`: database password for user, placeholder value `changeme` should be overridden
 
 email config
 ^^^^^^^^^^^^
+
 - `django_email_password`: configuration for **EMAIL_HOST_PASSWORD** in django settings, default `changeme`
 - `django_email_subject`: configuration for **EMAIL_SUBJECT_PREFIX** in django settings, default `[{{ django_app }}]`
 
-csp config
+CSP config
 ^^^^^^^^^^
 Configuration for Content Security Policy reporting in Django settings.
 
@@ -78,8 +92,6 @@ To update an existing font file:
   (Needs to be included without any folder or additional path.)
 - re-encrypt with default vault key `ansible-vault encrypt --encrypt-vault-id default roles/cdhweb_setup/files/cdhweb_fonts.vault`
 
-
-
 Dependencies
 ------------
 
@@ -87,7 +99,6 @@ Depends on the `setup` and `python` roles. The `python` role receives `django_ap
 
 Example Playbook
 ----------------
-
 
 ```yaml
 - hosts: myapp
