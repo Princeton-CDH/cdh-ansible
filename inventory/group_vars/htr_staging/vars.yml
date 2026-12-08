@@ -25,3 +25,9 @@ cronjob_host: "cdh-test-htr1.lib.princeton.edu"
 # observability
 beyla_enabled: true
 beyla_service_name: htr
+
+# The app connects through PgCat (lib-postgres-staging.princeton.edu, see
+# pulibrary/princeton_ansible nomad/pgcat). postgres_host stays the real
+# server for pg_hba, database setup, backups and replicate.yml.
+db_host: lib-postgres-staging.princeton.edu
+application_db_host: lib-postgres-staging.princeton.edu
