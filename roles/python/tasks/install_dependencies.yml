@@ -72,3 +72,44 @@
         cmd: >-
           uv pip install --python {{ python_venv_path | quote }} {{ python_extra_packages }}
       when: python_extra_packages is defined # currently prodigy/htr only
+
+    # Check the app's runtime CA bundle without changing dependencies.
+    - name: Validate the application certifi version
+      tags: python-extra-deps
+      block:
+        - name: Read certifi version from the application virtual environment
+          ansible.builtin.command:
+            argv:
+              - uv
+              - pip
+              - show
+              - --python
+              - "{{ python_venv_path }}/bin/python"
+              - certifi
+          register: _python_certifi_show
+          changed_when: false
+          failed_when: >-
+            _python_certifi_show.rc != 0 and not (
+              _python_certifi_show.rc == 1 and
+              _python_certifi_show.stderr ==
+              'warning: Package(s) not found for: certifi')
+
+        - name: Require a patched certifi version when installed
+          vars:
+            _python_certifi_version: >-
+              {{ _python_certifi_show.stdout |
+                 regex_findall('(?m)^Version: (\S+)$') | first }}
+          ansible.builtin.assert:
+            that:
+              - >-
+                _python_certifi_version is version(
+                  python_min_certifi_version, '>=', version_type='pep440')
+            fail_msg: >-
+              certifi {{ _python_certifi_version }} in
+              {{ python_venv_path }} is below the minimum
+              ({{ python_min_certifi_version }}).
+              Update the application's lockfile or requirements and redeploy.
+            quiet: true
+          when:
+            - _python_certifi_show is not skipped
+            - _python_certifi_show.rc == 0
