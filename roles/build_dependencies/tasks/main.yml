@@ -36,7 +36,7 @@
   tags: [always, uv]
   block:
     - name: Read installed uv version
-      ansible.builtin.command: /snap/bin/astral-uv --version
+      ansible.builtin.command: uv self version --short
       register: uv_version_result
       changed_when: false
 
@@ -44,8 +44,7 @@
       ansible.builtin.assert:
         that:
           - >-
-            uv_version_result.stdout.split()[1]
-            is version(min_uv_version, '>=', version_type='semver')
+            uv_version_result.stdout is version(min_uv_version, '>=', version_type='semver')
         fail_msg: >-
           Expected uv >= {{ min_uv_version }},
           got {{ uv_version_result.stdout }}
