@@ -21,16 +21,18 @@ This divergence means that our deploy is inconsistent with development and CI; i
 
 ## Decision Outcome
 
-- We will update the cdh-ansible `python` role to use `uv` for creating Python virtual environments and installing python dependencies when deploying CDH applications.
-- When `pyproject.toml` is present, deploy will first try to install dependencies with `uv sync`, using `--locked` if `uv.lock` exists. Lockfiles are recommended but not required; without one, `uv` resolves dependencies at deploy time.
-- If `pyproject.toml` is absent or `uv sync` fails, deploy will fall back to the requirements file at the configured path, if it exists. If `uv sync` succeeds, deploy will not install from the requirements file.
-- The `build_dependencies` role will install `uv` from the `astral-uv` snap package and verify that it is at or above the configured minimum version on deployment hosts outside Ansible check mode.
-- After installing dependencies, deploy will reject versions below the configured minimums for selected packages that are present in the application virtual environment. The check does not install missing packages or upgrade installed ones.
-- The `python` role will set `UV_NO_DEV=1` and `UV_NO_SYNC=1` for deploy tasks and in a deploy-user profile fragment. `UV_NO_DEV` excludes the `dev` group, not other configured default groups. `UV_NO_SYNC` prevents `uv run` from syncing implicitly; it does not prevent an explicit `uv sync`.
+Implementation: [PR #546](https://github.com/Princeton-CDH/cdh-ansible/pull/546).
+
+- The cdh-ansible `python` role uses `uv` to create Python virtual environments and install dependencies when deploying CDH applications.
+- When `pyproject.toml` is present, deployment first tries to install dependencies with `uv sync`, using `--locked` if `uv.lock` exists. Lockfiles are recommended but not required; without one, `uv` resolves dependencies at deploy time.
+- If `pyproject.toml` is absent or `uv sync` fails, deployment falls back to the requirements file at the configured path, if it exists. If `uv sync` succeeds, deployment skips the requirements file.
+- The `build_dependencies` role installs `uv` from the `astral-uv` snap package and verifies that it is at or above the configured minimum version on deployment hosts outside Ansible check mode.
+- After installing dependencies, deployment rejects versions below the configured minimums for selected packages that are present in the application virtual environment. The check does not install missing packages or upgrade installed ones.
+- The `python` role sets `UV_NO_DEV=1` and `UV_NO_SYNC=1` for deploy tasks and in a deploy-user profile fragment. `UV_NO_DEV` excludes the `dev` group, not other configured default groups. `UV_NO_SYNC` prevents `uv run` from syncing implicitly; it does not prevent an explicit `uv sync`.
 
 ### Positive Consequences
 
-- Deploy logic will be consistent with development and CI workflows and tooling.
+- Deploy tooling is consistent with development and CI tooling.
 - Installing python dependencies should be faster.
 - We can make better use of dependency groups and optional dependencies by managing required python packages in `pyproject.toml` files.
 - When security vulnerabilities are discovered in python tooling, we can update to a secure version of `uv` across all projects.
