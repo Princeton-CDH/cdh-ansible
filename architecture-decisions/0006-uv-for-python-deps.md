@@ -22,10 +22,11 @@ This divergence means that our deploy is inconsistent with development and CI; i
 ## Decision Outcome
 
 - We will update the cdh-ansible `python` role to use `uv` for creating Python virtual environments and installing python dependencies when deploying CDH applications.
-- When `pyproject.toml` is present, deploy will first try to install dependencies with `uv sync`, using `--locked` if `uv.lock` exists. Lockfiles are recommended but not required.
+- When `pyproject.toml` is present, deploy will first try to install dependencies with `uv sync`, using `--locked` if `uv.lock` exists. Lockfiles are recommended but not required; without one, `uv` resolves dependencies at deploy time.
 - If `pyproject.toml` is absent or `uv sync` fails, deploy will fall back to the requirements file at the configured path, if it exists. If `uv sync` succeeds, deploy will not install from the requirements file.
-- We will install `uv` from the `astral-uv` snap package; for security, we will check that it is above a configured minimum version.
-- We will update the `deploy_user` role to make it easier for other roles to configure profile environment variables; the `python` role will add a profile include file with environment variables to configure `uv` not to install development dependencies and not run sync if a `uv run` command is used (i.e., `UV_NO_DEV=1` and `UV_NO_SYNC=1`).
+- The `build_dependencies` role will install `uv` from the `astral-uv` snap package and verify that it is at or above the configured minimum version on deployment hosts outside Ansible check mode.
+- After installing dependencies, deploy will reject versions below the configured minimums for selected packages that are present in the application virtual environment. The check does not install missing packages or upgrade installed ones.
+- The `python` role will set `UV_NO_DEV=1` and `UV_NO_SYNC=1` for deploy tasks and in a deploy-user profile fragment. `UV_NO_DEV` excludes the `dev` group, not other configured default groups. `UV_NO_SYNC` prevents `uv run` from syncing implicitly; it does not prevent an explicit `uv sync`.
 
 ### Positive Consequences
 
@@ -36,15 +37,11 @@ This divergence means that our deploy is inconsistent with development and CI; i
 
 ### Negative Consequences
 
-- The default path for `uv` python virtual environment does not match our current path convention.
-  - We will mitigate by updating the `python_venv_path` ansible variable, which is the source of truth for accessing python for the deployed application.
-  - We will update all references to virtualenv path in other roles and distinguish more carefully between the actively running venv and the version being deployed.
-- By default, `uv` installs development dependencies, which we do not want installed on servers.
-  - We will use environment variables to disable this in playbook commands ([UV_NO_DEV](https://docs.astral.sh/uv/reference/environment/#uv_no_dev) and possibly [UV_NO_DEFAULT_GROUPS](https://docs.astral.sh/uv/reference/environment/#uv_no_default_groups))
-  - We will add the same environment variables to the `conan` profile to ensure that running `uv sync` or `uv run` on the servers does not unintentionally install development dependencies.
+- The default virtualenv directory changes from `env` to `.venv`. `python_venv_path` identifies the environment for the release being deployed; `current_deploy_venv_path` identifies the active release's environment for the deploy-user login profile.
+  - Redeploying an old release creates `.venv` if it is missing and leaves `env` in place. An existing `.venv` is reused.
+  - Before rolling back to a release that only has `env`, redeploy it to create `.venv` or ensure the service and login profile point to its legacy environment. Switching the active release alone does not create `.venv`.
 - During the migration period, we may have duplicate package caching from `pip` and `uv` on servers, which will take up more disk space. We can either clean manually or add steps to ansible to automate cleaning.
   - As `conan` user, run `pip cache info` to report and `pip cache purge` to remove.
-- If we deploy a version of an application that has already been deployed, the old virtual environment will not be removed and re-created, which may take longer than just updating the existing virtual environment.
 
 ## Pros and Cons of the Options
 
@@ -60,4 +57,4 @@ This divergence means that our deploy is inconsistent with development and CI; i
 - Good, because `uv` supports a variety of formats for listing dependencies (e.g., `pyproject.toml`, `requirements.txt`)
 - Good, because `uv` can read an application's static version from its `pyproject.toml`
 - Good, because `uv` has better support for excluding newer package versions based on specific cutoff dates or rolling windows, and also supports cooldown periods for package updates, which is useful for security and stability.
-- Bad, because `uv` installs the dev group by default;
+- Bad, because `uv` installs the `dev` group by default unless we explicitly exclude it on servers.
