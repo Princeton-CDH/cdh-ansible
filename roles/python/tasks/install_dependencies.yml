@@ -1,7 +1,7 @@
 ---
 # Use uv to create a python virtual environment and install dependencies.
 # Uses pyproject.toml by default; installs from a requirements.txt file
-# if present and pyproject.toml is absent.
+# if present and pyproject.toml is absent or uv sync fails.
 
 - name: Create python virtual environment and install dependencies with uv
   become: true
@@ -52,9 +52,14 @@
         # optional groups config TBD; extra args are currently htr only
         # use lock file when it is present
         cmd: "uv sync {{ '--locked' if _uv_lock_file.stat.exists else ''}}"
+      register: _uv_sync_result
+      # Only recover from a failed sync when there is a requirements file to try.
+      ignore_errors: "{{ _requirements_file.stat.exists }}"
 
     - name: Install python dependencies from requirements.txt
-      when: _requirements_file.stat.exists
+      when:
+        - _requirements_file.stat.exists
+        - not _pyproject_file.stat.exists or _uv_sync_result is failed
       ansible.builtin.command:
         # extra args are currently htr only
         cmd: >-
