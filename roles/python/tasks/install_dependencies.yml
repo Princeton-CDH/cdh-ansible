@@ -58,7 +58,7 @@
       ansible.builtin.command:
         # extra args are currently htr only
         cmd: >-
-          uv pip install --python {{ python_venv_path | quote }} -r requirements.txt
+          uv pip install --python {{ python_venv_path | quote }} -r {{ python_requirements_file | quote }}
         chdir: "{{ python_app_path }}"
       register: _python_requirements_install
       changed_when: >-

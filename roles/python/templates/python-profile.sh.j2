@@ -1,7 +1,7 @@
 # {{ ansible_managed }}
-# Login commands use the active release and its .venv.
+# Login commands use the active release, not the release that installed this profile.
 export UV_WORKING_DIR={{ current_deploy | quote }}
-APP_VENV="$UV_WORKING_DIR/.venv"
+APP_VENV={{ current_deploy_venv_path | quote }}
 export UV_PROJECT_ENVIRONMENT="$APP_VENV"
 # configure uv not to install development dependencies on servers or run sync on uv commands
 export UV_NO_DEV=1

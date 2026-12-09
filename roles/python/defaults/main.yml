@@ -7,6 +7,7 @@ python_deadsnakes_key_url: "https://keyserver.ubuntu.com/pks/lookup?op=get&searc
 python_app_path: /usr/src/app
 # configure to use default uv virtualenv path
 python_venv_path: "{{ python_app_path }}/.venv"
+current_deploy_venv_path: "{{ current_deploy }}/.venv"
 python_executable: "{{ python_venv_path }}/bin/python"
 python_requirements_file: "{{ python_app_path }}/requirements.txt"
 python_venv_prompt: "env-py{{ python_version }}"
