@@ -15,6 +15,13 @@ solr_collection: geniza_qa
 solr_configset: geniza_qa
 solr_configset_dir: "/solr/cdh_solr/cdh_geniza_qa_solr_conf"
 
+# TODO: temporarily off NFS until qa media moves to TigerData.
+# Keep media on local disk and don't mount the (inherited staging) NFS share.
+# media_root: /mnt/nfs/cdh/geniza/media/
+media_root: "/var/www/media/"
+nfs_enabled: false
+# tigerdata_enabled: true
+
 # run cron jobs only on the first machine in the host group
 cronjob_host: "cdh-qa-geniza1.princeton.edu"
 
