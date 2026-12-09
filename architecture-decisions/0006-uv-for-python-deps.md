@@ -22,9 +22,10 @@ This divergence means that our deploy is inconsistent with development and CI; i
 ## Decision Outcome
 
 - We will update the cdh-ansible `python` role to use `uv` for creating Python virtual environments and installing python dependencies when deploying CDH applications.
-- We will continue to support installation from `requirements.txt` files for legacy applications that have not yet migrated to `pyproject.toml`.
-- We will require a minimum secure version of `uv` and check that version is installed on all hosts before deploying applications.
-- Changes to the `python` role will add environment variables to disable installing development dependencies when running `uv` commands on servers.
+- Python dependencies will by installed from `pyproject.toml` file when present; if `uv.lock` file exists, `uv sync` will be run with the `--locked` option. The use of lock files is recommended, but deploy will work without them.
+- As a fallback for legacy applications that have not yet migrated to `pyproject.toml`, if the file is not present or does not include dependencies, dependencies will be installed from `requirements.txt` files at the configured path.
+- We will install `uv` from the `astral-uv` snap package; for security, we will check that it is above a configured minimum version.
+- We will update the `deploy_user` role to make it easier for other roles to configure profile environment variables; the `python` role will add a profile include file with environment variables to configure `uv` not to install development dependencies and not run sync if a `uv run` command is used (i.e., `UV_NO_DEV=1` and `UV_NO_SYNC=1`).
 
 ### Positive Consequences
 
@@ -37,10 +38,12 @@ This divergence means that our deploy is inconsistent with development and CI; i
 
 - The default path for `uv` python virtual environment does not match our current path convention.
   - We will mitigate by updating the `python_venv_path` ansible variable, which is the source of truth for accessing python for the deployed application.
+  - We will update all references to virtualenv path in other roles and distinguish more carefully between the actively running venv and the version being deployed.
 - By default, `uv` installs development dependencies, which we do not want installed on servers.
   - We will use environment variables to disable this in playbook commands ([UV_NO_DEV](https://docs.astral.sh/uv/reference/environment/#uv_no_dev) and possibly [UV_NO_DEFAULT_GROUPS](https://docs.astral.sh/uv/reference/environment/#uv_no_default_groups))
   - We will add the same environment variables to the `conan` profile to ensure that running `uv sync` or `uv run` on the servers does not unintentionally install development dependencies.
-- During the migration period, we may have duplicate package caching from `pip` and `uv` on servers, which will take up more disk space.
+- During the migration period, we may have duplicate package caching from `pip` and `uv` on servers, which will take up more disk space. We can either clean manually or add steps to ansible to automate cleaning.
+  - As `conan` user, run `pip cache info` to report and `pip cache purge` to remove.
 - If we deploy a version of an application that has already been deployed, the old virtual environment will not be removed and re-created, which may take longer than just updating the existing virtual environment.
 
 ## Pros and Cons of the Options
