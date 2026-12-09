@@ -15,12 +15,14 @@
     deploy: "{{ install_root }}/{{ version }}-{{ short_hash }}"
     install_root: "/srv/www/{{ app_name }}"
     clone_root: "/home/{{ deploy_user }}/repos"
-    
+
   pre_tasks:
     - name: Update apt cache
       ansible.builtin.apt:
         update_cache: true
       when: ansible_facts['os_family'] == "Debian"
+      # Mirror updates can change the cache between converge and idempotence.
+      tags: [molecule-idempotence-notest]
 
     - name: Create deploy user
       ansible.builtin.user:
