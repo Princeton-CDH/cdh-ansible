@@ -22,8 +22,8 @@ This divergence means that our deploy is inconsistent with development and CI; i
 ## Decision Outcome
 
 - We will update the cdh-ansible `python` role to use `uv` for creating Python virtual environments and installing python dependencies when deploying CDH applications.
-- Python dependencies will by installed from `pyproject.toml` file when present; if `uv.lock` file exists, `uv sync` will be run with the `--locked` option. The use of lock files is recommended, but deploy will work without them.
-- As a fallback for legacy applications that have not yet migrated to `pyproject.toml`, if the file is not present or does not include dependencies, dependencies will be installed from `requirements.txt` files at the configured path.
+- When `pyproject.toml` is present, deploy will first try to install dependencies with `uv sync`, using `--locked` if `uv.lock` exists. Lockfiles are recommended but not required.
+- If `pyproject.toml` is absent or `uv sync` fails, deploy will fall back to the requirements file at the configured path, if it exists. If `uv sync` succeeds, deploy will not install from the requirements file.
 - We will install `uv` from the `astral-uv` snap package; for security, we will check that it is above a configured minimum version.
 - We will update the `deploy_user` role to make it easier for other roles to configure profile environment variables; the `python` role will add a profile include file with environment variables to configure `uv` not to install development dependencies and not run sync if a `uv run` command is used (i.e., `UV_NO_DEV=1` and `UV_NO_SYNC=1`).
 
