@@ -78,7 +78,9 @@
       tags: python-checks
       block:
         - name: Use uv pip list to report python package versions
-          ansible.builtin.command: uv pip list --format=json
+          # uv pip list does not use UV_PROJECT_ENVIRONMENT to select the virtualenv.
+          ansible.builtin.command: >-
+            uv pip list --python {{ python_venv_path | quote }} --format=json
           register: _uv_pip_list
           changed_when: false
 
