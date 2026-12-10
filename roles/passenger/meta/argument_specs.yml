@@ -1,0 +1,101 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Nginx and Phusion Passenger for a Python WSGI application.
+    description:
+      - Installs Passenger on supported Ubuntu releases and configures an Nginx virtual host.
+      - Uses a project-local C(.venv) by default, but does not create it.
+    author:
+      - Center for Digital Humanities @ Princeton
+    options:
+      passenger_server_name:
+        type: str
+        default: www.example.com
+        description: Hostname or names for the Nginx server block.
+      passenger_app_name:
+        type: str
+        default: app
+        description: Application name used to derive the default application root and site filename.
+      passenger_app_root:
+        type: str
+        default: '/var/www/{{ passenger_app_name }}'
+        description: Path to the WSGI application checkout.
+      passenger_listen_port:
+        type: str
+        default: '80'
+        description: Port on which Nginx listens for application requests.
+      passenger_startup_file:
+        type: str
+        default: wsgi.py
+        description: WSGI entry point relative to O(passenger_app_root).
+      passenger_python:
+        type: str
+        default: '{{ passenger_app_root }}/.venv/bin/python'
+        description: Python interpreter used by Passenger. Override for a virtualenv in a different location.
+      passenger_static_path:
+        type: str
+        default: '{{ passenger_app_root }}/static/'
+        description: Directory served under C(/static/).
+      passenger_nginx_site_template:
+        type: str
+        default: passenger.conf.j2
+        description: Template used to render the Nginx site.
+      passenger_site_config_name:
+        type: str
+        default: '{{ passenger_app_name }}'
+        description: Site configuration basename, without the C(.conf) suffix.
+      passenger_extra_config:
+        type: str
+        default: ''
+        description: Additional Nginx directives appended to the server block.
+      passenger_enabled:
+        type: str
+        default: 'on'
+        description: Nginx directive value for enabling or disabling Passenger in the location.
+      passenger_apt_release:
+        type: str
+        default: "{{ ansible_facts['distribution_release'] }}"
+        description: Ubuntu suite for the Phusion apt repository.
+      nginx_max_body_size:
+        type: str
+        default: 50M
+        description: Maximum allowed client request body size.
+      nginx_worker_processes:
+        type: str
+        default: "{{ ansible_facts['processor_vcpus'] | default(ansible_facts['processor_count']) }}"
+        description: Number of Nginx workers. Defaults to the detected vCPU or processor count.
+      nginx_worker_connections:
+        type: str
+        default: '768'
+        description: Maximum simultaneous connections per Nginx worker.
+      nginx_keepalive_timeout:
+        type: str
+        default: '65'
+        description: Nginx keepalive timeout in seconds by default.
+      nginx_remove_default_vhost:
+        type: bool
+        default: true
+        description: Remove the default Nginx site.
+      nginx_access_log_format:
+        type: str
+        default: custom
+        description: Access log format. Use V(custom) for plain text or V(json) for structured logs.
+      media_root:
+        type: str
+        default: /var/www/media/
+        description: Directory served under C(/media/).
+      font_path:
+        type: str
+        default: /var/www/fonts/
+        description: Directory served under C(/static/fonts/).
+      font_require_referrer:
+        type: list
+        elements: str
+        default: []
+        description: Accepted referrers for font requests. An empty list disables the referrer restriction.
+      deploy_env_vars:
+        type: dict
+        description: Environment variables passed to the application by Passenger.
+      python_version:
+        type: str
+        description: Python major and minor version used by the optional Wayback template to locate pywb assets in C(.venv).

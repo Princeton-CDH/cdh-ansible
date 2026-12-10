@@ -1,0 +1,74 @@
+---
+argument_specs:
+  main:
+    short_description: Install Python and manage application dependencies with uv.
+    description:
+      - Creates an application virtualenv with the requested system Python interpreter.
+      - >-
+        Installs dependencies with C(uv sync), using C(uv.lock) when present, and falls back
+        to a requirements file if project metadata is absent or the sync fails and a requirements file exists.
+      - Removes the legacy C(env) directory under O(python_app_path) when present.
+      - >-
+        If O(python_user) matches O(deploy_user), C(current_deploy) is defined, and the profile fragment
+        directory exists, installs a Bash fragment for activating the live release's environment.
+        The fragment uses C(current_deploy_venv_path), which defaults to C({{ current_deploy }}/.venv)
+        and is resolved only when the fragment is rendered.
+    author:
+      - Center for Digital Humanities @ Princeton
+    options:
+      python_user:
+        type: str
+        default: '{{ ansible_user }}'
+        description: User that owns the virtualenv and runs uv commands.
+      python_version:
+        type: str
+        default: '3.12'
+        description: Python major and minor version to install and use for the virtualenv.
+      python_deadsnakes_key_url:
+        type: str
+        default: 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776'
+        description: Signing key URL for the deadsnakes apt repository, used for non-system Python versions.
+      python_app_path:
+        type: str
+        default: /usr/src/app
+        description: Application directory and uv working directory.
+      python_venv_path:
+        type: str
+        default: '{{ python_app_path }}/.venv'
+        description: Virtualenv path for the release being configured. Do not use the legacy C(env) path.
+      python_executable:
+        type: str
+        default: '{{ python_venv_path }}/bin/python'
+        description: Interpreter path exposed to callers. Virtualenv creation uses the system interpreter selected by O(python_version).
+      python_venv_prompt:
+        type: str
+        default: 'env-py{{ python_version }}'
+        description: Prompt prefix for the activated virtualenv.
+      python_requirements_file:
+        type: str
+        default: '{{ python_app_path }}/requirements.txt'
+        description: Requirements file to install from when project sync is unavailable or fails.
+      pyproject_toml_file:
+        type: str
+        default: '{{ python_app_path }}/pyproject.toml'
+        description: Project metadata path to check before attempting C(uv sync).
+      uv_no_cache:
+        type: bool
+        default: false
+        description: Disable uv caching for deployment commands and in the deploy user's Python profile fragment.
+      uv_clear_venv:
+        type: bool
+        default: false
+        description: Clear the existing virtualenv and recreate it on each dependency setup run.
+      python_extra_packages:
+        type: list
+        elements: str
+        description: Non-empty list of additional requirement specifiers to install with C(uv pip install). Omit to skip this step.
+      python_min_package_versions:
+        type: dict
+        default:
+          certifi: '2026.10.19'
+        description: Package names mapped to minimum PEP 440 versions. Checks only packages already installed in the virtualenv.
+      deploy_user:
+        type: str
+        description: Deployment user. Only this user's login profile can receive the Python fragment.
