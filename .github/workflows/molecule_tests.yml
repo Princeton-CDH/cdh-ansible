@@ -35,15 +35,3 @@ jobs:
           cd roles/${{ matrix.role }}
           # run all scenarios with --all flag to test both default and cleanup_disabled scenarios
           uv run molecule --debug -vvv test --all
-
-      - name: Upload Molecule logs
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: molecule-logs-${{ matrix.role }}
-          path: |
-            roles/${{ matrix.role }}/molecule/*/.molecule/logs/**
-            roles/${{ matrix.role }}/molecule/*/.molecule/instances.yml
-            roles/${{ matrix.role }}/molecule/*/.molecule/state.yml
-          if-no-files-found: warn
-
