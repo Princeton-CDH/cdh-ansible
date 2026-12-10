@@ -12,6 +12,7 @@ deployment-guide
 applications/index
 roles/index
 playbooks/index
+utility-scripts/index
 adr/index
 inventory
 variables
