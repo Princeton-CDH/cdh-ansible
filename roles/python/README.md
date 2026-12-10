@@ -38,7 +38,7 @@ To rebuild the virtualenv for a single playbook run:
 uv run ansible-playbook playbooks/<name>.yml -e uv_clear_venv=1
 ```
 
-Leave the override off for normal deploys. While enabled, the role clears and recreates the environment every time the creation task runs.
+Should be left off for normal deploys. When enabled, the role will clear and recreates the python environment every time it runs.
 
 Example Playbook
 ----------------
