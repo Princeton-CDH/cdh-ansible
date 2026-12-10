@@ -1,7 +1,8 @@
 # Use uv for installing python dependencies
 
 - Status: proposed
-- Deciders: @rlkoeser, @laurejt, @kayiwa
+- Deciders: @rlskoeser, @laurejt, @kayiwa; reviewed by @tanhaow
+- Authors: initial draft by @laurejt; revised and expanded by @rlskoeser; reviewed and updated for accuracy against implementation with OpenCode:GPT-Sol-6.2-Fast
 - Date: 2026-12-10
 
 Technical Story: [#540](https://github.com/Princeton-CDH/cdh-ansible/issues/540), [#564](https://github.com/Princeton-CDH/cdh-ansible/issues/564)
