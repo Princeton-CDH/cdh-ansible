@@ -26,6 +26,8 @@ Implementation: [PR #546](https://github.com/Princeton-CDH/cdh-ansible/pull/546)
 - The cdh-ansible `python` role uses `uv` to create Python virtual environments and install dependencies when deploying CDH applications.
 - When `pyproject.toml` is present, deployment first tries to install dependencies with `uv sync`, using `--locked` if `uv.lock` exists. Lockfiles are recommended but not required; without one, `uv` resolves dependencies at deploy time.
 - If `pyproject.toml` is absent or `uv sync` fails, deployment falls back to the requirements file at the configured path, if it exists. If `uv sync` succeeds, deployment skips the requirements file.
+- We will not carry over pip's `--no-deps` workaround for additional packages. It is not needed with `uv`; dependencies can be resolved normally.
+- Deployment uses uv's cache by default, but can opt out with `--no-cache` (`UV_NO_CACHE=1`) on hosts where disk space is constrained.
 - The `build_dependencies` role installs `uv` from the `astral-uv` snap package and verifies that it is at or above the configured minimum version on deployment hosts outside Ansible check mode.
 - After installing dependencies, deployment rejects versions below the configured minimums for selected packages that are present in the application virtual environment. The check does not install missing packages or upgrade installed ones.
 - The `python` role sets `UV_NO_DEV=1` and `UV_NO_SYNC=1` for deploy tasks and in a deploy-user profile fragment. `UV_NO_DEV` excludes the `dev` group, not other configured default groups. `UV_NO_SYNC` prevents `uv run` from syncing implicitly; it does not prevent an explicit `uv sync`.
@@ -40,7 +42,7 @@ Implementation: [PR #546](https://github.com/Princeton-CDH/cdh-ansible/pull/546)
 ### Negative Consequences
 
 - The default virtualenv directory changes from `env` to `.venv`. `python_venv_path` identifies the environment for the release being deployed; `current_deploy_venv_path` identifies the active release's environment for the deploy-user login profile.
-  - Redeploying an old release creates `.venv` if it is missing and leaves `env` in place. An existing `.venv` is reused.
+  - When redeploying an old release, the role recursively deletes its legacy `env` directory before setting up `.venv`. It does not remove `env` if it is a symlink. An existing `.venv` is reused by default.
   - Before rolling back to a release that only has `env`, redeploy it to create `.venv` or ensure the service and login profile point to its legacy environment. Switching the active release alone does not create `.venv`.
 - During the migration period, we may have duplicate package caching from `pip` and `uv` on servers, which will take up more disk space. We can either clean manually or add steps to ansible to automate cleaning.
   - As `conan` user, run `pip cache info` to report and `pip cache purge` to remove.
