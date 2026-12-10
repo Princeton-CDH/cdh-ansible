@@ -11,7 +11,13 @@ The project directory (`python_app_path`) must already exist. Virtual environmen
 Migrating from `env` to `.venv`
 ---------------------------------
 
-If `{{ python_app_path }}/env` is a directory (not a symlink), the `python-deps` tasks remove it recursively before creating or updating the replacement environment, which defaults to `{{ python_app_path }}/.venv`. In a staged deploy, this removes `env` from the release being prepared, not the live release. The new release goes live only after deployment succeeds. Keep `env` reserved for the legacy virtual environment: the cleanup does not verify that it is a virtual environment. Do not use `env` as a custom environment path or keep application data there.
+If `{{ python_app_path }}/env` is a directory (not a symlink), the `install_dependencies.yml` task will remove it recursively before creating or updating the new virtualenv (it does not verify that it is a python virtualenv, only that it is a directory with our previous naming convention).
+
+This removal is to ensure everything is using the new python virtualenv and to avoid doubling the size of installed dependencies on disk for applications that have heavy requirements.
+
+Since a newly deployed version is not live until the deploy finishes successfully, this removal should not impact running applications. The exception to this is redeployment of an existing version that is already the active version on the server when migrating from old virtualenv to new uv virtualenv.
+
+The `python_venv_path` variable should _not_ be customized to use the old naming convention of `env` but this is not enforced by the role.
 
 Role Variables
 --------------
