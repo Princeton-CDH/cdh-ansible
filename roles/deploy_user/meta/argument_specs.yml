@@ -65,13 +65,6 @@ argument_specs:
           Existing webserver group on the target system. The deployment
           user is added as a supplementary member so it can write to shared
           web-server-owned files (logs, media, etc.).
-      python_venv_path_prefix:
-        type: str
-        default: ""
-        description: >-
-          Optional path fragment prepended to C(env/bin/activate) when
-          building shell aliases. Use when the virtualenv is not a direct
-          sibling of the current deploy directory.
 
       # ---------------------------------------------------------------------
       # Ambient variables (set by callers / sibling roles)
