@@ -19,6 +19,27 @@
     # disable cache when configured
     UV_NO_CACHE: "{{ '1' if uv_no_cache | default(false) else '0' }}"
   block:
+    # remove old virtualenv if present, to ensure we use the new installation
+    # and to avoid doubling space for apps with very large dependencies (htr2hpc)
+    - name: Remove old python virtualenv if present
+      block:
+        - name: Check for existing virtualenv dir with old naming convention
+          ansible.builtin.stat:
+            # we expect it at the same directory as the new one, dir named 'env'
+            path: "{{ python_app_path }}/env"
+          register: _old_venv_path
+
+        - name: Report on status of old virtualenv
+          ansible.builtin.debug:
+            msg: "Old virtualenv found at {{ python_app_path }}/env will be removed"
+          when: _old_venv_path.stat.isdir is defined and _old_venv_path.stat.isdir
+
+        - name: Recursively remove old virtualenv directory
+          ansible.builtin.file:
+            path: "{{ python_app_path }}/env"
+            state: absent
+          when: _old_venv_path.stat.isdir is defined and _old_venv_path.stat.isdir
+
     - name: Create python virtual environment with uv
       ansible.builtin.command:
         # NOTE: most projects specify python version in .python-version file, but for compatibility
