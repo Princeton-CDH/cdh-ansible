@@ -14,4 +14,6 @@ python_venv_prompt: "env-py{{ python_version }}"
 pyproject_toml_file: "{{ python_app_path }}/pyproject.toml"
 # by default, use uv caching; set to true to disable caching
 uv_no_cache: false
-# pip extra args no longer supported
+# by default, do not clear the virtualenv when creating it (opt in uses --clear)
+uv_clear_venv: false
+# pip extra args are no longer supported / needed

@@ -30,6 +30,15 @@ Role Variables
 - `python_executable`: interpreter path for commands; defaults to `{{ python_venv_path }}/bin/python`.
 - `python_requirements_file`: path to `requirements.txt` file; optional. default is `{{ python_app_path }}/requirements.txt`
 - `pyproject_toml_file`: path to `pyproject.toml` file for installing dependencies; default is `{{ python_app_path }}/pyproject.toml`
+- `uv_clear_venv`: defaults to `false`. Normally, the role skips virtualenv creation if `{{ python_venv_path }}/pyvenv.cfg` exists. Set this to `true` to bypass that check and run `uv venv --clear`, replacing the existing environment before installing dependencies.
+
+To rebuild the virtualenv for a single playbook run:
+
+```sh
+uv run ansible-playbook playbooks/<name>.yml -e uv_clear_venv=1
+```
+
+Leave the override off for normal deploys. While enabled, the role clears and recreates the environment every time the creation task runs.
 
 Example Playbook
 ----------------
