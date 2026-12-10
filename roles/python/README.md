@@ -1,12 +1,17 @@
 python
 ======
 
-Installs a specified version of python and creates a virtual environment. If a `requirements.txt` file is present in the target directory, python dependencies will be installed to the newly created virtual environment.
+Installs a specified version of Python and uses `uv` to create a virtual environment. Dependencies are installed from `pyproject.toml` with `uv sync` (`--locked` if `uv.lock` exists). If `pyproject.toml` is missing or `uv sync` fails, the role falls back to `requirements.txt` when available.
 
 Requirements
 ------------
 
-The "project" directory, where the virtual environment will be created, should exist. To specify it, set `python_app_path`. Ensure that `python_user` has permission to modify this directory and its contents.
+The project directory (`python_app_path`) must already exist. Virtual environment setup and cleanup run as `python_user`. This account needs write and search (execute) access to directories where it creates or removes entries, including directories in an old virtual environment during recursive removal. A legacy environment created by another account may need to be removed by an administrator before deployment.
+
+Migrating from `env` to `.venv`
+---------------------------------
+
+If `{{ python_app_path }}/env` is a directory (not a symlink), the `python-deps` tasks remove it recursively before creating or updating the replacement environment, which defaults to `{{ python_app_path }}/.venv`. In a staged deploy, this removes `env` from the release being prepared, not the live release. The new release goes live only after deployment succeeds. Keep `env` reserved for the legacy virtual environment: the cleanup does not verify that it is a virtual environment. Do not use `env` as a custom environment path or keep application data there.
 
 Role Variables
 --------------
