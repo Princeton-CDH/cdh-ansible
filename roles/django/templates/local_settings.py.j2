@@ -86,7 +86,7 @@ WAGTAILADMIN_NOTIFICATION_USE_HTML = True
 # https://github.com/mozilla/django-csp
 {% block csp_config %}
 {% if csp_enabled is defined and csp_enabled %}
-{% if runtime_env == "staging" %}
+{% if runtime_env in ["staging", "qa"] %}
 CSP_REPORT_ONLY = True
 CSP_REPORT_URI = "{{ django_csp_reportonly_uri }}"
 {% else %}
@@ -172,7 +172,7 @@ LOGGING = {
         },
         '{{ django_app }}': {
             'handlers': ['debug_log'],
-            ## 'level': {% if runtime_env == "staging" %}'DEBUG'{% else %}'WARN'{% endif %},            
+            ## 'level': {% if runtime_env in ["staging", "qa"] %}'DEBUG'{% else %}'WARN'{% endif %},            
             'level': 'WARN',
             'propagate': True,
         },

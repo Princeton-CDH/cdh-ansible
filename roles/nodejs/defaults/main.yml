@@ -41,6 +41,7 @@ nodejs_webpack_enabled: false
 # Legacy webpack_build_qa / webpack_build_prod are honored.
 nodejs_webpack_build_commands:
   staging: "{{ webpack_build_qa | default('build:qa') }}"
+  qa: "{{ webpack_build_qa | default('build:qa') }}"
   production: "{{ webpack_build_prod | default('build:prod') }}"
   preproduction: "{{ webpack_build_prod | default('build:prod') }}"
 
