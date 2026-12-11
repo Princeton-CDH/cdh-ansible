@@ -1,0 +1,113 @@
+---
+argument_specs:
+  main:
+    short_description: Configure Django and run its management commands.
+    description:
+      - >-
+        Installs local settings, runs migrations and collectstatic, and
+        optionally compiles translations and installs fonts.
+      - >-
+        Passes O(django_app_path), O(django_user), and O(django_venv_path)
+        to the Python role.
+      - >-
+        Settings inputs that can reference vaulted values (C(django_secret_key),
+        C(django_db_password), C(django_email_password),
+        C(django_csp_reportonly_uri), and C(django_csp_enforce_uri)) are
+        resolved by the settings template only when needed, so tagged and
+        deploy-only runs do not need to decrypt unused values.
+    author:
+      - Center for Digital Humanities @ Princeton
+    options:
+      django_app:
+        type: str
+        default: myapp
+        description: Application name used in settings and default paths.
+      django_app_path:
+        type: str
+        default: '/srv/www/{{ django_app }}'
+        description: Path to the application checkout.
+      django_user:
+        type: str
+        default: '{{ ansible_user }}'
+        description: User for Django management commands and Python setup.
+      django_venv_path:
+        type: str
+        default: '{{ django_app_path }}/.venv'
+        description: Virtualenv shared by Python setup and Django commands.
+      django_compilemessages:
+        type: bool
+        default: false
+        description: >-
+          Compile translations. Include V(setup) to install gettext if needed.
+      django_logging_path:
+        type: str
+        default: '/srv/www/{{ django_app }}/logs/{{ django_app }}.log'
+        description: Application log file path.
+      django_log_format:
+        type: str
+        default: text
+        description: Use V(json) for structured logs or V(text) for plain text.
+      django_local_settings_template:
+        type: str
+        default: local_settings.py.j2
+        description: Jinja template used to generate local settings.
+      django_local_settings_dest:
+        type: str
+        default: '{{ django_app_path }}/{{ django_app }}/local_settings.py'
+        description: Destination for the rendered local settings file.
+      django_debug:
+        type: bool
+        default: false
+        description: Enable Django debug mode.
+      django_allowed_hosts:
+        type: list
+        elements: str
+        default: [localhost, "{{ ansible_facts['hostname'] }}"]
+        description: Hostnames Django accepts in incoming requests.
+      django_test_warning:
+        type: bool
+        default: false
+        description: Enable the test-site banner in supported applications.
+      django_db_backend:
+        type: str
+        default: postgresql
+        description: Final component of the Django database backend module name.
+      django_db_name:
+        type: str
+        default: '{{ django_app }}'
+        description: Application database name.
+      django_db_user:
+        type: str
+        default: '{{ django_app }}'
+        description: Application database user.
+      django_db_host:
+        type: str
+        default: localhost
+        description: Application database host.
+      django_email_subject:
+        type: str
+        default: '[{{ django_app }}]'
+        description: Subject prefix for outgoing Django email.
+      media_root:
+        type: str
+        default: /var/www/media/
+        description: Directory for application media files.
+      media_user:
+        type: str
+        default: www-data
+        description: Owner of the media directory.
+      media_group:
+        type: str
+        default: '{{ media_user }}'
+        description: Group that owns the media directory.
+      font_path:
+        type: str
+        default: /var/www/fonts/
+        description: Destination directory for licensed fonts.
+      font_archive_file:
+        type: str
+        description: Vaulted font tar archive to extract into O(font_path).
+      runtime_env:
+        type: str
+        required: true
+        description: Deployment environment exported as E(DJANGO_ENV).

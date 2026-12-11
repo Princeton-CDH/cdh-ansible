@@ -17,12 +17,15 @@ Available variables are listed below, along with default values (see `defaults/m
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `passenger_server_name` | `www.example.com` | The domain name for the Nginx server block. |
-| `passenger_app_root` | `/var/www/app` | The root directory of the application. |
+| `passenger_app_name` | `app` | Application name used to derive the default application root and Nginx site filename. |
+| `passenger_app_root` | `/var/www/{{ passenger_app_name }}` | The root directory of the application. |
 | `passenger_startup_file` | `wsgi.py` | The entry point file for the WSGI application. |
-| `passenger_python` | `/usr/bin/python` | Path to the Python interpreter (e.g., inside a virtualenv). |
-| `passenger_site_config_name` | `{{ app_name }}` | Filename for the Nginx site configuration in `sites-available`. |
+| `passenger_python` | `{{ passenger_app_root }}/.venv/bin/python` | Path to the Python interpreter. Defaults to uv's project-local virtual environment; override it if your interpreter lives elsewhere. |
+| `passenger_site_config_name` | `{{ passenger_app_name }}` | Filename for the Nginx site configuration in `sites-available`. |
 | `passenger_enabled` | `on` | Toggles Passenger support for the location. |
 | `deploy_env_vars` | *undefined* | A dictionary of environment variables to pass to the application (e.g., `SECRET_KEY`). |
+
+If your playbook previously set only `app_name`, set `passenger_app_name: "{{ app_name }}"` to keep the same Nginx site filename. The Passenger role no longer uses `app_name` directly.
 
 ### Nginx Configuration
 
@@ -30,10 +33,11 @@ Available variables are listed below, along with default values (see `defaults/m
 |----------|---------|-------------|
 | `passenger_listen_port` | `'80'` | Port Nginx should listen on. |
 | `nginx_max_body_size` | `50M` | Maximum allowed size of the client request body. |
-| `nginx_worker_processes` | `vcpus` or `count` | Number of worker processes (defaults to auto-detect). |
+| `nginx_worker_processes` | `ansible_facts['processor_vcpus']` or `ansible_facts['processor_count']` | Number of worker processes (defaults to auto-detect). |
 | `nginx_worker_connections` | `768` | Maximum number of simultaneous connections per worker. |
 | `nginx_keepalive_timeout` | `65` | Timeout for keep-alive connections. |
 | `nginx_remove_default_vhost`| `true` | Whether to remove the default 'Welcome to Nginx' site. |
+| `nginx_access_log_format` | `custom` | Access log format: `custom` for plain text or `json` for structured logs. |
 | `nginx_user` | `{{ __nginx_user }}` | System user Nginx runs as (detected via OS vars). |
 
 ### Static Files & Media
@@ -44,6 +48,8 @@ Available variables are listed below, along with default values (see `defaults/m
 | `media_root` | `/var/www/media/` | Path to serve user-uploaded media from `/media/`. |
 | `font_path` | `/var/www/fonts/` | Path to serve fonts from `/static/fonts/`. |
 | `font_require_referrer` | `[]` | List of valid referrers for font access (hotlink protection). |
+
+The optional `derrida_wayback_proxy.conf.j2` template looks for `/pywb_static/` assets in `passenger_static_path` first, then in `{{ passenger_app_root }}/.venv/lib/python{{ python_version }}/site-packages/pywb/static/`.
 
 ### Templates & customization
 
@@ -91,15 +97,17 @@ Two apt behaviors worth knowing before changing this code:
 
 ## Example Playbook
 
+This example assumes a virtual environment already exists at `/opt/django/my_app/.venv`.
+
 ```yaml
 - hosts: webservers
+  become: true
   roles:
     - role: passenger
       vars:
-        app_name: "my_django_app"
+        passenger_app_name: "my_django_app"
         passenger_server_name: "app.example.com"
         passenger_app_root: "/opt/django/my_app"
-        passenger_python: "/opt/django/venv/bin/python"
         passenger_startup_file: "wsgi.py"
         deploy_env_vars:
             DATABASE_URL: "postgres://user:pass@localhost/db"

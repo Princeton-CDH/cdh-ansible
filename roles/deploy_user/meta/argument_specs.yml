@@ -23,14 +23,14 @@ argument_specs:
     # rewrites that title down to just the role name, so this field is
     # free to be an informative one-liner (it still shows up in
     # ``ansible-doc`` output).
-    short_description: Create and configure the CDH deployment user (default V(conan)).
+    short_description: Configure the CDH deployment user (default V(conan)).
     description:
       - >-
         Provisions a dedicated system user for automated deployments, ensures
         matching UID/GID for cross-node consistency, generates and installs
-        SSH keys, hardens C(sshd_config) to allow only the deploy user, and
-        drops a C(.profile) that activates the app's Python virtualenv on
-        interactive login.
+        SSH keys, adds the deploy user and group to existing SSH allow-lists,
+        and installs a C(.profile) that loads readable C(.profile.d/*.sh)
+        fragments in Bash. The Python role owns virtualenv activation.
       - >-
         The role depends on the C(build_dependencies) role (see
         C(meta/main.yml)). Setup tasks are tagged V(setup,never) and are
@@ -65,13 +65,6 @@ argument_specs:
           Existing webserver group on the target system. The deployment
           user is added as a supplementary member so it can write to shared
           web-server-owned files (logs, media, etc.).
-      python_venv_path_prefix:
-        type: str
-        default: ""
-        description: >-
-          Optional path fragment prepended to C(env/bin/activate) when
-          building shell aliases. Use when the virtualenv is not a direct
-          sibling of the current deploy directory.
 
       # ---------------------------------------------------------------------
       # Ambient variables (set by callers / sibling roles)
@@ -89,20 +82,6 @@ argument_specs:
             django-split-settings-based apps. Typically set via
             C(-e runtime_env=<env>) on the playbook command line; see
             C(README.md) for defaults per environment.
-      install_root:
-        type: str
-        required: false
-        description: >-
-          Filesystem root under which the app is installed. When defined,
-          the generated C(activate) alias uses it to locate the current
-          deploy. Normally set by the C(deploy) / C(configure) roles.
-      current_deploy:
-        type: str
-        required: false
-        description: >-
-          Path to the currently-active deploy directory. Referenced by the
-          C(activate) alias in the deploy user's C(.profile). Set by the
-          C(deploy) role.
       app_name:
         type: str
         required: false

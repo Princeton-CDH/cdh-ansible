@@ -23,7 +23,7 @@ location / {
   location ~ ^/pywb_static/(.*)$ {
       expires 10d;
       root /;
-      try_files {{ passenger_static_path }}/$1 {{ passenger_app_root }}/env/lib/python{{ python_version }}/site-packages/pywb/static/$1 =404;
+      try_files {{ passenger_static_path }}/$1 {{ passenger_app_root }}/.venv/lib/python{{ python_version }}/site-packages/pywb/static/$1 =404;
     }
 
   # serve top-level favicon.ico and robots.txt from /static/

@@ -5,3 +5,6 @@
   ansible.builtin.import_tasks: install_python.yml
 - name: Install dependencies
   ansible.builtin.import_tasks: install_dependencies.yml
+- name: Configure Python login environment
+  ansible.builtin.import_tasks: configure_profile.yml
+  tags: python-deps

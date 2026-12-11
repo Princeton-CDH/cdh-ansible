@@ -2,7 +2,6 @@
 # Variables for eScriptorium that apply across all deploy groups (production and staging)
 ###
 ---
-
 # required by pulibrary.princeton_ansible.redis role (via common role)
 running_on_server: true
 
@@ -29,8 +28,10 @@ python_app_version: "{{ gitref }}"
 django_app: "{{ python_app }}"
 # django app & python requirements are nested under the app folder
 django_app_path: "{{ deploy }}/app"
-# prefix for activate shortcut in conan profile
-python_venv_path_prefix: "app/"
+# Keep the Python role's executable default aligned outside the Django dependency.
+python_venv_path: "{{ django_venv_path }}"
+# wsgi file relative to passenger app root
+wsgi_path: "escriptorium/wsgi.py"
 
 # symlink for web application
 symlink: "{{ app_name }}"
@@ -46,17 +47,9 @@ htr2hpc_gitref: '{{ ref | default("main", true) }}'
 hpc_hostname: "adroit.princeton.edu"
 python_extra_packages:
   - htr2hpc[all] @ git+https://github.com/Princeton-CDH/htr2hpc.git@{{ htr2hpc_gitref }}
-# --force-reinstall: pip compares version strings, not commit SHAs, so --upgrade
-# skips reinstall when two commits share the same version (e.g. 0.8.dev0).
-# --no-deps: avoids reinstalling large dependencies already in the venv (torch, etc.)
-# Note: if a new dependency is added to htr2hpc, it will need to be installed
-# separately since --no-deps prevents pip from pulling it in automatically.
-# --no-cache-dir: see pip_install_extra_args below.
-python_extra_packages_pip_extra_args: "--force-reinstall --no-deps --no-cache-dir"
-# Don't keep pip's download cache. Deploys reinstall packages anyway, so the cache
-# is rarely reused, and with torch and CUDA libraries it grew to ~9GB on staging
-# and filled cdh-test-htr1's disk.
-pip_install_extra_args: "--no-cache-dir"
+# Disable uv caching: the previous pip cache for Torch and CUDA libraries
+# grew to ~9 GB and filled the staging disk.
+uv_no_cache: true
 
 # pul deploy user
 deploy_user: "conan"
@@ -67,11 +60,9 @@ clone_root: "/home/{{ deploy_user }}/repos"
 install_root: "/srv/www/{{ app_name }}"
 
 # escriptorium django app is nested under app/ folder to separate from frontend code
+passenger_app_name: "{{ app_name }}"
 passenger_app_root: "/var/www/{{ app_name }}/app"
-# wsgi file relative to passenger app root
-wsgi_path: "escriptorium/wsgi.py"
 passenger_startup_file: "{{ wsgi_path }}"
-passenger_python: "{{ passenger_app_root }}/env/bin/python"
 passenger_static_path: "{{ passenger_app_root }}/static/"
 
 passenger_nginx_site_template: "escriptorium_nginx.conf.j2"
@@ -101,7 +92,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -129,7 +120,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -144,11 +135,12 @@ otel_app_log_receivers:
 
 deploy_env_vars:
   DJANGO_SETTINGS_MODULE: escriptorium.local_settings
-  VERSION_DATE: "{{ gitref }}"  # deployed version, for display on home page
+  VERSION_DATE: "{{ gitref }}" # deployed version, for display on home page
 
 # single deploy path - no versioning, no nesting
 deploy: "{{ install_root }}"
 current_deploy: "{{ install_root }}"
+current_deploy_venv_path: "{{ current_deploy }}/app/.venv"
 python_app_path: "{{ deploy }}"
 python_venv_prompt: "escriptorium"
 # default requirements file is directly under the app; escriptorium has it nested
@@ -181,7 +173,7 @@ app_dependencies:
 # existing signed-by entry and causes apt to fail with "Conflicting values set
 # for option Signed-By".
 # TODO: remove this override once https://github.com/Princeton-CDH/cdh-ansible/issues/356 is resolved
-postgres_apt_repository: 'deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] http://apt.postgresql.org/pub/repos/apt/ {{ ansible_facts.distribution_release }}-pgdg main {{ postgres_version }}'
+postgres_apt_repository: "deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] http://apt.postgresql.org/pub/repos/apt/ {{ ansible_facts.distribution_release }}-pgdg main {{ postgres_version }}"
 
 application_db_name: "cdh_htr"
 application_dbuser_name: "cdh_htr"
@@ -207,7 +199,7 @@ supervisor_programs:
   # based on the command used in the docker-compose
   # daphne --bind 0.0.0.0 --port 5000 -v 1 escriptorium.asgi:application
   - name: "django_channels"
-    command: "{{ django_app_path }}/env/bin/daphne --bind 0.0.0.0 --port 5000 -v 1 escriptorium.asgi:application"
+    command: "{{ django_venv_path }}/bin/daphne --bind 0.0.0.0 --port 5000 -v 1 escriptorium.asgi:application"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -232,7 +224,7 @@ supervisor_programs:
     state: absent
 
   - name: "celery-main"
-    command: "{{ django_app_path }}/env/bin/celery -A escriptorium worker -Q default --concurrency 1 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q default --concurrency 1 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -249,7 +241,7 @@ supervisor_programs:
       stopasgroup=true
 
   - name: "celery-gpu"
-    command: "{{ django_app_path }}/env/bin/celery -A escriptorium worker -Q gpu --concurrency 8 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q gpu --concurrency 8 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -266,7 +258,7 @@ supervisor_programs:
       stopasgroup=true
 
   - name: "celery-live"
-    command: "{{ django_app_path }}/env/bin/celery -A escriptorium worker -Q live --concurrency 8 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q live --concurrency 8 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -283,7 +275,7 @@ supervisor_programs:
       stopasgroup=true
 
   - name: "celery-low-priority"
-    command: "{{ django_app_path }}/env/bin/celery -A escriptorium worker -Q low-priority --concurrency 7 -l INFO"
+    command: "{{ django_venv_path }}/bin/celery -A escriptorium worker -Q low-priority --concurrency 7 -l INFO"
     state: present
     configuration: |
       directory={{ django_app_path }}
@@ -311,5 +303,5 @@ crontab:
   - name: "{{ app_name }} cleanup exports"
     minute: 0
     hour: 3
-    job: "DJANGO_SETTINGS_MODULE=escriptorium.local_settings bin/cron-wrapper {{ django_app_path }}/env/bin/python{{ python_version }} {{ django_app_path }}/manage.py cleanup_exports >> {{ logging_dir }}/cleanup_exports.log 2>&1"
+    job: "DJANGO_SETTINGS_MODULE=escriptorium.local_settings bin/cron-wrapper {{ python_executable }} {{ django_app_path }}/manage.py cleanup_exports >> {{ logging_dir }}/cleanup_exports.log 2>&1"
     state: present

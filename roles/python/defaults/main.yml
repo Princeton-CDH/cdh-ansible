@@ -5,11 +5,15 @@ python_version: "3.12"
 # deadsnakes PPA signing key (fingerprint F23C5A6CF475977595C89F51BA6932366A755776)
 python_deadsnakes_key_url: "https://keyserver.ubuntu.com/pks/lookup?op=get&search=0xF23C5A6CF475977595C89F51BA6932366A755776"
 python_app_path: /usr/src/app
-python_venv_path: "{{ python_app_path }}/env"
+# configure to use default uv virtualenv path
+python_venv_path: "{{ python_app_path }}/.venv"
+current_deploy_venv_path: "{{ current_deploy }}/.venv"
+python_executable: "{{ python_venv_path }}/bin/python"
 python_requirements_file: "{{ python_app_path }}/requirements.txt"
-requires_python2to3: false
 python_venv_prompt: "env-py{{ python_version }}"
 pyproject_toml_file: "{{ python_app_path }}/pyproject.toml"
-# placeholder for optional extra args on pip install for requirements
-pip_install_extra_args: ""
-python_extra_packages_pip_extra_args: ""
+# by default, use uv caching; set to true to disable caching
+uv_no_cache: false
+# by default, do not clear the virtualenv when creating it (opt in uses --clear)
+uv_clear_venv: false
+# pip extra args are no longer supported / needed

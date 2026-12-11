@@ -44,14 +44,11 @@ ansible-playbook playbooks/escriptorium.yml -e runtime_env=production -e ref=0.9
 
 ## Updating htr2hpc
 
-There is no separate step for updating htr2hpc: every run of the playbook
-reinstalls the htr2hpc package from `htr2hpc_gitref`, even if the version string
-has not changed (pip is run with `--force-reinstall --no-deps`, because pip
-compares version strings, not commit SHAs). To pick up new commits on a branch,
-or to deploy a new release, run the playbook again.
+There is no separate step for updating htr2hpc: rerun the playbook to deploy
+from `htr2hpc_gitref`. The Python role uses `uv pip install` to install htr2hpc
+and resolve its dependencies. For this application, `uv_no_cache: true` disables
+uv's cache to avoid filling the disk with large Torch and CUDA packages.
 
-- `--no-deps` means new htr2hpc dependencies are **not** installed automatically;
-  add them to the playbook configuration before deploying a release that needs them.
 - On staging, the exact htr2hpc commit that was installed is written to the
   eScriptorium local settings as `HTR2HPC_GITREF`. Production leaves it unset, so
   htr2hpc uses its own release tag.

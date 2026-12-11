@@ -1,92 +1,140 @@
 ---
-# Create a virtual environment and update pip/setuptools. If a requirements.txt
-# file is present, install its contents into the virtual environment.
+# Use uv to create a python virtual environment and install dependencies.
+# Uses pyproject.toml by default; installs from a requirements.txt file
+# if present and pyproject.toml is absent or uv sync fails.
 
-- name: Create python virtual environment
+- name: Create python virtual environment and install dependencies with uv
   become: true
   become_user: "{{ python_user }}"
-  ansible.builtin.pip:
-    virtualenv: "{{ python_venv_path }}"
-    virtualenv_command: python{{ python_version }} -m venv --prompt "{{ python_venv_prompt }}"
-    # pip latest omitted in favor of next task, which manually installs a known secure version of pip
-    name:
-      - pip
-    # state: latest
+  tags: python-deps
+  environment:
+    # run all uv commands in application directory
+    UV_WORKING_DIR: "{{ python_app_path }}"
+    # set the uv virtualenv path in the environment in case it is changed from the uv default
+    UV_PROJECT_ENVIRONMENT: "{{ python_venv_path }}"
+    # don't install dev dependencies (equivalent to --no-dev on uv sync)
+    UV_NO_DEV: "1"
+    # don't auto sync when running u
+    UV_NO_SYNC: "1"
+    # disable cache when configured
+    UV_NO_CACHE: "{{ '1' if uv_no_cache | default(false) else '0' }}"
+  block:
+    # remove old virtualenv if present, to ensure we use the new installation
+    # and to avoid doubling space for apps with very large dependencies (htr2hpc)
+    - name: Remove old python virtualenv if present
+      block:
+        - name: Check for existing virtualenv dir with old naming convention
+          ansible.builtin.stat:
+            # we expect it at the same directory as the new one, dir named 'env'
+            path: "{{ python_app_path }}/env"
+          register: _old_venv_path
 
-- name: Get installed pip version
-  become: true
-  become_user: "{{ python_user }}"
-  ansible.builtin.command: '{{ python_venv_path }}/bin/python -c "import importlib.metadata as m; print(m.version(''pip''))"'
-  register: python_venv_pip_version
-  changed_when: false
+        - name: Report on status of old virtualenv
+          ansible.builtin.debug:
+            msg: "Old virtualenv found at {{ python_app_path }}/env will be removed"
+          when: _old_venv_path.stat.isdir is defined and _old_venv_path.stat.isdir
 
-# Only bootstrap when pip predates the known secure version; otherwise this
-# would downgrade pip every run and the next task would upgrade it again.
-- name: Install known secure version of pip
-  become: true
-  become_user: "{{ python_user }}"
-  when: python_venv_pip_version.stdout is version('26.2.2', '<')
-  # per https://discuss.python.org/t/information-for-python-users-regarding-emudhra-emsign-ca-certificate-security-incident/109576
-  ansible.builtin.command: '{{ python_venv_path }}/bin/python -m pip install "pip @ https://files.pythonhosted.org/packages/3f/06/3e4420302363fbb71be3c7f35ce042f54bfca330e3e66b3a2e3c4cca579f/pip-26.2.2-py3-none-any.whl#sha256=fd7f4dfa8190e014013b9f08f3e973f4e4c26ffd179a204895533a7254813a70"'
+        - name: Recursively remove old virtualenv directory
+          ansible.builtin.file:
+            path: "{{ python_app_path }}/env"
+            state: absent
+          when: _old_venv_path.stat.isdir is defined and _old_venv_path.stat.isdir
 
-- name: Use secure pip to upgrade certifi, pip to latest versions
-  become: true
-  become_user: "{{ python_user }}"
-  ansible.builtin.pip:
-    virtualenv: "{{ python_venv_path }}"
-    name:
-      - pip
-      - certifi
-    state: latest
+    - name: "Create python virtual environment with uv{{ ' --clear' if (uv_clear_venv | bool) else '' }}"
+      ansible.builtin.command:
+        # NOTE: most projects specify python version in .python-version file, but for compatibility
+        # with nginx, this needs to use the system-wide python installed based on configured python_version
+        # (not /usr/bin/python3, which is the release default, e.g. 3.10 on jammy)
+        cmd: >-
+          uv venv {{ python_venv_path | quote }} --python=/usr/bin/python{{ python_version }}
+          --prompt {{ python_venv_prompt | quote }} {{ '--clear' if (uv_clear_venv | bool) else '' }} --no-progress
+        creates: "{{ omit if (uv_clear_venv | bool) else python_venv_path ~ '/pyvenv.cfg' }}"
 
-- name: Downgrade setuptools if 2to3 is required
-  ansible.builtin.pip:
-    name: "setuptools<58"
-    virtualenv: "{{ python_venv_path }}"
-  when: requires_python2to3
+    - name: Check for pyproject.toml file
+      ansible.builtin.stat:
+        path: "{{ pyproject_toml_file }}"
+      register: _pyproject_file
 
-- name: Check for requirements.txt file
-  become: true
-  become_user: "{{ python_user }}"
-  ansible.builtin.stat:
-    path: "{{ python_requirements_file }}"
-  register: _requirements_file
+    - name: Check for uv.lock file when pyproject.toml is present
+      ansible.builtin.stat:
+        path: "{{ python_app_path }}/uv.lock"
+      register: _uv_lock_file
+      when: _pyproject_file.stat.exists
 
-- name: Install python dependencies from requirements.txt
-  when: _requirements_file.stat.exists
-  become: true
-  become_user: "{{ python_user }}"
-  ansible.builtin.pip:
-    virtualenv: "{{ python_venv_path }}"
-    requirements: "{{ python_requirements_file }}"
-    chdir: "{{ python_app_path }}"
-    extra_args: "{{ pip_install_extra_args }}"
+    - name: Check for requirements.txt file # currently only ppa-django
+      ansible.builtin.stat:
+        path: "{{ python_requirements_file }}"
+      register: _requirements_file
 
-- name: Check for pyproject.toml file
-  become: true
-  become_user: "{{ python_user }}"
-  ansible.builtin.stat:
-    path: "{{ pyproject_toml_file }}"
-  register: _pyproject_file
+    - name: >-
+        Install python dependencies from pyproject with uv sync{{ ' --locked' if (_uv_lock_file.stat.exists | default(false)) else '' }}
+      when:
+        - _pyproject_file.stat.exists
+      ansible.builtin.command:
+        # optional groups config TBD; extra args are currently htr only
+        # use lock file when it is present
+        cmd: "uv sync {{ '--locked' if _uv_lock_file.stat.exists else ''}}"
+      register: _uv_sync_result
+      # Only recover from a failed sync when there is a requirements file to try.
+      ignore_errors: "{{ _requirements_file.stat.exists }}"
 
-- name: Install python dependencies from pyproject
-  when:
-    - not _requirements_file.stat.exists
-    - _pyproject_file.stat.exists
-  become: true
-  become_user: "{{ python_user }}"
-  ansible.builtin.pip:
-    virtualenv: "{{ python_venv_path }}"
-    name: "."
-    chdir: "{{ python_app_path }}"
+    - name: Install python dependencies from requirements.txt
+      when:
+        - _requirements_file.stat.exists
+        - not _pyproject_file.stat.exists or _uv_sync_result is failed
+      ansible.builtin.command:
+        # extra args are currently htr only
+        cmd: >-
+          uv pip install --python {{ python_venv_path | quote }} -r {{ python_requirements_file | quote }}
+        chdir: "{{ python_app_path }}"
+      register: _python_requirements_install
+      changed_when: >-
+        _python_requirements_install.stderr is search(
+        '(?m)^(Installed|Uninstalled) [0-9]+ packages?')
 
-- name: Install additional python requirements
-  become: true
-  become_user: "{{ python_user }}"
-  tags:
-    - python-extra-deps
-  ansible.builtin.pip:
-    virtualenv: "{{ python_venv_path }}"
-    name: "{{ python_extra_packages }}"
-    extra_args: "{{ python_extra_packages_pip_extra_args }}"
-  when: python_extra_packages is defined
+    - name: Install additional python requirements
+      tags:
+        - python-extra-deps
+      ansible.builtin.command:
+        cmd: >-
+          uv pip install --python {{ python_venv_path | quote }} {{ python_extra_packages | map('quote') | join(' ') }}
+      when: python_extra_packages is defined # currently prodigy/htr only
+
+    # Validate installed packages without changing dependencies.
+    - name: Check minimum versions of python packages in application virtualenv
+      tags: python-checks
+      block:
+        - name: Use uv pip list to report python package versions
+          # uv pip list does not use UV_PROJECT_ENVIRONMENT to select the virtualenv.
+          ansible.builtin.command: >-
+            uv pip list --python {{ python_venv_path | quote }} --format=json
+          register: _uv_pip_list
+          changed_when: false
+
+        - name: Enforce minimum versions for installed packages
+          vars:
+            _installed_packages: >-
+              {{ _uv_pip_list.stdout | default('[]', true) | from_json }}
+            _package_name: >-
+              {{ package_minimum.key | lower | regex_replace('[-_.]+', '-') }}
+            _installed_versions: >-
+              {{ _installed_packages | selectattr('name', 'equalto', _package_name)
+                 | map(attribute='version') | list }}
+          ansible.builtin.assert:
+            that:
+              - >-
+                (_installed_versions | first) is version(
+                  package_minimum.value, '>=', version_type='pep440')
+            fail_msg: >-
+              {{ _package_name }} {{ _installed_versions | first }} in
+              {{ python_venv_path }} is below the minimum
+              ({{ package_minimum.value }}).
+              Update the application's lockfile or requirements and redeploy.
+            quiet: true
+          loop: "{{ python_min_package_versions | dict2items }}"
+          loop_control:
+            loop_var: package_minimum
+            label: "{{ package_minimum.key }}"
+          when:
+            - _uv_pip_list is not skipped
+            - _installed_versions | length > 0

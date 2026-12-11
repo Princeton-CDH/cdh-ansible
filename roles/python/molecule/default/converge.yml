@@ -5,7 +5,9 @@
   hosts: all
   # the role picks the apt suite from the Ubuntu release fact
   gather_facts: true
-  vars_files: ../../defaults/main.yml
+  vars_files:
+    - ../../defaults/main.yml
+    - ../../defaults/test.yml
 
   tasks:
     - name: Include python role

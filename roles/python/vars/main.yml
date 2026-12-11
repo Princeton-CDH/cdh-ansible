@@ -1,0 +1,4 @@
+---
+# Minimum versions to enforce for packages present in the application venv.
+python_min_package_versions:
+  certifi: "2026.10.19" # eMudhra/emSign incident
