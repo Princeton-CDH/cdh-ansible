@@ -1,0 +1,120 @@
+---
+# Restore the database and media from a baseline on NFS, on one host.
+# The database is loaded into a temporary database first and only swapped in
+# when that succeeds, so a bad dump never leaves staging without a database.
+# Services must already be stopped (see playbooks/escriptorium_restore.yml).
+- name: Set baseline paths
+  ansible.builtin.set_fact:
+    htr_baseline_nfs: "{{ htr_backup_nfs_dir }}/staging-baseline-{{ htr_backup_name }}"
+    htr_tmp_db: "{{ application_db_name }}_restore"
+
+- name: Check the deployed version
+  ansible.builtin.include_tasks: preflight.yml
+  vars:
+    # the live database is about to be replaced; only the code version matters here
+    htr_check_migrations: false
+
+- name: Verify the baseline checksums
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: sha256sum -c SHA256SUMS
+  args:
+    chdir: "{{ htr_baseline_nfs }}"
+  changed_when: false
+
+- name: Read the manifest
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.slurp:
+    src: "{{ htr_baseline_nfs }}/{{ htr_backup_name }}_manifest.yml"
+  register: htr_manifest_file
+
+- name: Check the baseline matches the deployed version
+  ansible.builtin.assert:
+    that: (htr_manifest_file.content | b64decode | from_yaml).escriptorium == htr_expected_version
+    fail_msg: >-
+      This baseline was taken from eScriptorium
+      {{ (htr_manifest_file.content | b64decode | from_yaml).escriptorium }} but
+      {{ htr_expected_version }} is deployed; its database schema would not match the code.
+
+- name: Load the dump into a temporary database
+  block:
+    - name: Create the temporary database
+      community.postgresql.postgresql_db:
+        name: "{{ htr_tmp_db }}"
+        state: present
+        encoding: UTF-8
+        owner: "{{ application_dbuser_name }}"
+        login_host: "{{ postgres_host }}"
+        login_port: "{{ htr_postgres_port }}"
+        login_user: "{{ application_dbuser_name }}"
+        login_password: "{{ application_dbuser_password }}"
+      no_log: true
+
+    - name: Load the dump (stops at the first error, all or nothing)
+      become_user: "{{ deploy_user }}"
+      ansible.builtin.shell: >-
+        set -o pipefail;
+        bzcat {{ htr_baseline_nfs }}/{{ htr_backup_name }}_{{ application_db_name }}.sql.bz2 |
+        psql -h {{ postgres_host }} -p {{ htr_postgres_port }} -U {{ application_dbuser_name }} -d {{ htr_tmp_db }}
+        -q -v ON_ERROR_STOP=1 --single-transaction -o /dev/null
+      args:
+        executable: /bin/bash
+      environment:
+        PGPASSWORD: "{{ application_dbuser_password }}"
+      no_log: true
+      changed_when: true
+  rescue:
+    - name: Remove the temporary database
+      community.postgresql.postgresql_db:
+        name: "{{ htr_tmp_db }}"
+        state: absent
+        login_host: "{{ postgres_host }}"
+        login_port: "{{ htr_postgres_port }}"
+        login_user: "{{ application_dbuser_name }}"
+        login_password: "{{ application_dbuser_password }}"
+      no_log: true
+
+    - name: Stop; the live database was not touched
+      ansible.builtin.fail:
+        msg: Loading the dump failed. The live database and media were not changed.
+
+- name: Replace the live database with the restored one
+  community.postgresql.postgresql_db:
+    name: "{{ application_db_name }}"
+    state: absent
+    login_host: "{{ postgres_host }}"
+    login_port: "{{ htr_postgres_port }}"
+    login_user: "{{ application_dbuser_name }}"
+    login_password: "{{ application_dbuser_password }}"
+  no_log: true
+
+- name: Rename the restored database
+  community.postgresql.postgresql_query:
+    login_db: postgres
+    login_host: "{{ postgres_host }}"
+    login_port: "{{ htr_postgres_port }}"
+    login_user: "{{ application_dbuser_name }}"
+    login_password: "{{ application_dbuser_password }}"
+    query: ALTER DATABASE "{{ htr_tmp_db }}" RENAME TO "{{ application_db_name }}"
+  no_log: true
+
+- name: Remove the current media files
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: find {{ media_root }} -mindepth 1 -delete
+  changed_when: true
+
+- name: Extract the media files
+  become_user: "{{ deploy_user }}"
+  ansible.builtin.command: >-
+    tar -C {{ media_root }} -xzpf {{ htr_baseline_nfs }}/{{ htr_backup_name }}_escriptorium_media.tar.gz
+  changed_when: true
+
+- name: Count rows and media files
+  ansible.builtin.include_tasks: counts.yml
+
+- name: Check the restored data against the manifest
+  ansible.builtin.assert:
+    that: htr_counts == (htr_manifest_file.content | b64decode | from_yaml).counts
+    fail_msg: >-
+      Restored counts {{ htr_counts }} do not match the manifest
+      {{ (htr_manifest_file.content | b64decode | from_yaml).counts }}
+    success_msg: "Restored counts match the manifest: {{ htr_counts }}"

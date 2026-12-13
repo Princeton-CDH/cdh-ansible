@@ -1,0 +1,78 @@
+---
+# Roll staging back to a baseline made by escriptorium_backup.yml.
+# DESTRUCTIVE: replaces the staging database and all media files. Staging only.
+#
+#     ansible-playbook playbooks/escriptorium_restore.yml -e htr_backup_name=2026-11-30
+#
+# Stops nginx and the supervisor programs on both VMs, restores, checks the
+# restored data against the baseline's manifest, and starts them again. If the
+# restore fails the services are left stopped.
+- name: Check before restoring
+  hosts: htr_staging
+  connection: ssh
+  remote_user: pulsys
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Check this is staging and a baseline was named
+      ansible.builtin.assert:
+        that:
+          - runtime_env | default('staging') == 'staging'
+          - htr_backup_name is defined
+        fail_msg: >-
+          This playbook replaces the staging database and media. Pass
+          -e htr_backup_name=<baseline> to say which baseline to restore. It does not run on production.
+      run_once: true
+
+- name: Stop eScriptorium on every VM
+  hosts: htr_staging
+  connection: ssh
+  remote_user: pulsys
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Stop the supervisor programs
+      ansible.builtin.command: supervisorctl stop all
+      changed_when: true
+
+    - name: Stop nginx
+      ansible.builtin.service:
+        name: nginx
+        state: stopped
+
+- name: Restore the database and media
+  hosts: htr_staging[0]
+  connection: ssh
+  remote_user: pulsys
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Restore
+      ansible.builtin.include_role:
+        name: escriptorium_backup
+        tasks_from: restore.yml
+
+- name: Start eScriptorium on every VM
+  hosts: htr_staging
+  connection: ssh
+  remote_user: pulsys
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Start nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started
+
+    - name: Start the supervisor programs
+      ansible.builtin.command: supervisorctl start all
+      changed_when: true
+
+    - name: Wait for the site to respond
+      ansible.builtin.uri:
+        url: http://localhost/
+        status_code: 200
+      register: htr_site
+      until: htr_site.status == 200
+      retries: 10
+      delay: 3

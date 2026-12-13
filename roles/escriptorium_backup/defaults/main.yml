@@ -1,0 +1,23 @@
+---
+# Backup and restore of the eScriptorium database and media files.
+# A "baseline" is a directory named after htr_backup_name, written to both
+# the local backup directory and the NFS backup directory.
+
+# the eScriptorium version that must be deployed for a backup or restore to proceed;
+# escriptorium_gitref pins the version, with gitref as the fallback
+htr_expected_version: "{{ escriptorium_gitref | default(gitref) }}"
+
+# local copy (on the app VM) and NFS copy (shared; survives rebuilding a VM)
+htr_backup_local_dir: "/home/{{ deploy_user }}/backups"
+htr_backup_nfs_dir: /mnt/nfs/cdh/htr/backups
+
+# the postgres port is only defined by the postgresql role, which these playbooks do not run
+htr_postgres_port: "{{ postgres_port | default(5432) }}"
+
+# tables whose row counts are recorded in the manifest and checked after a restore
+htr_backup_tables:
+  - users_user
+  - core_document
+  - core_ocrmodel
+  - core_documentpart
+  - core_line

@@ -57,6 +57,51 @@ or to deploy a new release, run the playbook again.
   htr2hpc uses its own release tag.
 - Celery, nginx, and Django Channels are restarted to pick up the new code.
 
+## Backing up and restoring staging
+
+Staging holds test data that takes time to set up, and a wrong deploy (for example
+a different eScriptorium version) can migrate the database in a way that redeploying
+the old version does not undo. Take a baseline backup once the test data is in place,
+and before upgrading eScriptorium on staging.
+
+```sh
+ansible-playbook playbooks/escriptorium_backup.yml
+```
+
+The backup is written to `/home/conan/backups/staging-baseline-<date>/` on the VM and to
+`/mnt/nfs/cdh/htr/backups/staging-baseline-<date>/` on NFS (readable only by `conan`,
+since the dump contains user data). Each baseline has the database dump, a media
+archive, a manifest with row counts, and checksums. Use `-e htr_backup_name=<name>`
+to choose the name instead of the date. The playbook stops if the deployed
+eScriptorium is not the version this application is set to deploy, or if migrations
+are pending, so it cannot back up a database that does not match the code.
+
+To roll staging back to a baseline (this replaces the staging database and all media
+files, and is refused on production):
+
+```sh
+ansible-playbook playbooks/escriptorium_restore.yml -e htr_backup_name=<name>
+```
+
+It stops eScriptorium on both VMs, loads the dump into a temporary database and swaps it
+in only if that succeeds, restores the media files, checks the row counts against the
+manifest, and starts eScriptorium again. If anything fails, eScriptorium is left
+stopped. Restoring takes 10 to 30 minutes, almost all of it writing media files to NFS,
+so allow for that in any Tower timeout.
+
+The dump is made with `--no-comments`: the application's database user is not allowed
+to restore the `COMMENT ON EXTENSION` statement that a default dump contains.
+
+## Rebuilding staging from an empty database
+
+If you wipe the staging database instead of restoring a backup:
+
+- Run `migrate sites` before the full `migrate`. On an empty database
+  `users.0015_update_domain_n_site_name` runs before the `sites` tables exist and fails.
+- The migrations create a superuser `admin` with the password `admin`. Set a strong
+  password (or lock the account) before anyone can reach the site.
+- Load the content snippets (see [First deploy of a new instance](#first-deploy-of-a-new-instance)).
+
 ## Upgrading eScriptorium
 
 The eScriptorium version is set by `escriptorium_gitref` in `inventory/group_vars/htr/vars.yml`
