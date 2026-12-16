@@ -1,6 +1,6 @@
 # Use ADR to document architectural decisions
 
-* Status: proposed
+* Status: accepted
 * Deciders: @rlskoeser, @thatbudakguy, @kmcelwee
 * Date: 2020-12-14
 
