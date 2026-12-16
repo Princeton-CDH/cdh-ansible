@@ -98,56 +98,56 @@
         }
       }
     },
-    "docker-client@29.9.3": {
-      "last_modified": "2026-11-29T13:33:18Z",
-      "resolved": "github:NixOS/nixpkgs/d9479961b0aad699cf4ab2f6b5b4d8751dabeaea#docker-client",
+    "docker-client@29.10.1": {
+      "last_modified": "2026-12-08T14:15:20Z",
+      "resolved": "github:NixOS/nixpkgs/9215894a320ddc5c43b6bae70a5aee66b7fe061a#docker-client",
       "source": "devbox-search",
-      "version": "29.9.3",
+      "version": "29.10.1",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/zvi0ydn3wai21j7s0lf8nrc7g79gzrk7-docker-29.9.3",
+              "path": "/nix/store/0afq1k81wdwpfgc05awv5a73vaj192wk-docker-29.10.1",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/v9j8lamymxbnywilp9kj15yaaa8w1bkj-docker-29.9.3-man",
+              "path": "/nix/store/r7i3kmsrzjc192nqs2yy956rj1lsbzg1-docker-29.10.1-man",
               "default": true
             }
           ],
-          "store_path": "/nix/store/zvi0ydn3wai21j7s0lf8nrc7g79gzrk7-docker-29.9.3"
+          "store_path": "/nix/store/0afq1k81wdwpfgc05awv5a73vaj192wk-docker-29.10.1"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/digh9sai26p82hdfaaq22s59xgan5iyf-docker-29.9.3",
+              "path": "/nix/store/x70w2xi0w57h60ywlcsszzppz46wdv48-docker-29.10.1",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/pnrcx1jmkrl2nd6nam1wjbykvdxzaz4i-docker-29.9.3-man",
+              "path": "/nix/store/isn74ilk7q2gbg6qqkkrdlb6zhrggqfr-docker-29.10.1-man",
               "default": true
             }
           ],
-          "store_path": "/nix/store/digh9sai26p82hdfaaq22s59xgan5iyf-docker-29.9.3"
+          "store_path": "/nix/store/x70w2xi0w57h60ywlcsszzppz46wdv48-docker-29.10.1"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/akqqp61mm5z3sj0w8d45a7y8c6w4xamb-docker-29.9.3",
+              "path": "/nix/store/akl9ckw5x0rh1k9sqqjzq62paxp97m61-docker-29.10.1",
               "default": true
             },
             {
               "name": "man",
-              "path": "/nix/store/ha71mmksqvka37hmw4xnh5i8fsd89idm-docker-29.9.3-man",
+              "path": "/nix/store/daxkadnxd8c0xzfjy88j0l946fjzhmjx-docker-29.10.1-man",
               "default": true
             }
           ],
-          "store_path": "/nix/store/akqqp61mm5z3sj0w8d45a7y8c6w4xamb-docker-29.9.3"
+          "store_path": "/nix/store/akl9ckw5x0rh1k9sqqjzq62paxp97m61-docker-29.10.1"
         }
       }
     },
@@ -588,41 +588,41 @@
         }
       }
     },
-    "uv@0.13.10": {
-      "last_modified": "2026-11-30T15:28:41Z",
-      "resolved": "github:NixOS/nixpkgs/19160084b0cc42000496021458929aa1b5c34f81#uv",
+    "uv@0.13.13": {
+      "last_modified": "2026-12-11T21:24:11Z",
+      "resolved": "github:NixOS/nixpkgs/5845f98838c97f955775009bea141c8e442b692c#uv",
       "source": "devbox-search",
-      "version": "0.13.10",
+      "version": "0.13.13",
       "systems": {
         "aarch64-darwin": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/nzbvln2r35h4225i3s751iikgzwb99k1-uv-0.13.10",
+              "path": "/nix/store/k1xmgybjysy9jzjzrwck2cbag1s9qr6a-uv-0.13.13",
               "default": true
             }
           ],
-          "store_path": "/nix/store/nzbvln2r35h4225i3s751iikgzwb99k1-uv-0.13.10"
+          "store_path": "/nix/store/k1xmgybjysy9jzjzrwck2cbag1s9qr6a-uv-0.13.13"
         },
         "aarch64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/65kycak3h52q4v0cgv31ir4rlvxv387z-uv-0.13.10",
+              "path": "/nix/store/z9wh5b7csfx11vv8yvcplbfw0v28hm79-uv-0.13.13",
               "default": true
             }
           ],
-          "store_path": "/nix/store/65kycak3h52q4v0cgv31ir4rlvxv387z-uv-0.13.10"
+          "store_path": "/nix/store/z9wh5b7csfx11vv8yvcplbfw0v28hm79-uv-0.13.13"
         },
         "x86_64-linux": {
           "outputs": [
             {
               "name": "out",
-              "path": "/nix/store/bx4rkvpf3g4wcnr9dzk9fkxp9ajw8dv3-uv-0.13.10",
+              "path": "/nix/store/9v240xnx13ya0kvaf1wkisb1dsaxg5m9-uv-0.13.13",
               "default": true
             }
           ],
-          "store_path": "/nix/store/bx4rkvpf3g4wcnr9dzk9fkxp9ajw8dv3-uv-0.13.10"
+          "store_path": "/nix/store/9v240xnx13ya0kvaf1wkisb1dsaxg5m9-uv-0.13.13"
         }
       }
     }

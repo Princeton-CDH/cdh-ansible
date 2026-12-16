@@ -2,6 +2,8 @@
 
 `playbooks/check_python.yml` reports Python versions on web application servers; it includes everything in the `staging` and `prod` host groups. It does not make any changes to servers.
 
+To audit default branches across a GitHub organization instead of checking deployed versions and configured deployment refs, use the [Python repository audit scripts](../utility-scripts/python-checks.md).
+
 For each host, it reports:
 
 - The system `python3` version

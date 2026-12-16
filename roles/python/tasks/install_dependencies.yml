@@ -97,7 +97,7 @@
         - python-extra-deps
       ansible.builtin.command:
         cmd: >-
-          uv pip install --python {{ python_venv_path | quote }} {{ python_extra_packages }}
+          uv pip install --python {{ python_venv_path | quote }} {{ python_extra_packages | map('quote') | join(' ') }}
       when: python_extra_packages is defined # currently prodigy/htr only
 
     # Validate installed packages without changing dependencies.

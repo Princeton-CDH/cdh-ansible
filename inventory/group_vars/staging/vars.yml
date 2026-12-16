@@ -22,6 +22,14 @@ deploy_contexts: []
 # PUL staging VM (postgres v15)
 postgres_host: lib-postgres-staging1.princeton.edu
 
+# Apps connect through PgCat (lib-postgres-staging.princeton.edu, see
+# pulibrary/princeton_ansible nomad/pgcat). postgres_host stays the real
+# server for pg_hba, database setup, backups and replicate.yml.
+# This group outranks the app groups (cdhweb, geniza, ...) because
+# same-depth groups merge alphabetically and "staging" sorts last.
+db_host: lib-postgres-staging.princeton.edu
+application_db_host: lib-postgres-staging.princeton.edu
+
 # in staging, grant postgres app user permission to create db for replication
 application_dbuser_role_attr_flags: "CREATEDB"
 
