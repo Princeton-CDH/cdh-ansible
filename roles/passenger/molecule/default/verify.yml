@@ -49,7 +49,7 @@
 
     - name: Stat application sites-available nginx config file
       ansible.builtin.stat:
-        path: "/etc/nginx/sites-available/{{ app_name }}.conf"
+        path: "/etc/nginx/sites-available/{{ passenger_site_config_name }}.conf"
       register: app_config
 
     - name: Assert that application nginx sites-available file is present
@@ -60,10 +60,10 @@
 
     - name: Stat application sites-enabled nginx config file
       ansible.builtin.stat:
-        path: "/etc/nginx/sites-enabled/{{ app_name }}.conf"
+        path: "/etc/nginx/sites-enabled/{{ passenger_site_config_name }}.conf"
       register: app_config_enabled
 
-    - name: Assert that application nginx sites-available file is present
+    - name: Assert that application nginx sites-enabled link is present
       ansible.builtin.assert:
         that:
           - "app_config_enabled.stat.exists"

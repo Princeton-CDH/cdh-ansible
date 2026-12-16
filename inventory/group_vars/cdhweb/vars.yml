@@ -58,7 +58,7 @@ otel_app_log_receivers:
         timestamp:
           parse_from: attributes.timestamp
           layout_type: gotime
-          layout: '2006-01-02T15:04:05.999999Z07:00'
+          layout: "2006-01-02T15:04:05.999999Z07:00"
         severity:
           parse_from: attributes.level
           mapping:
@@ -95,10 +95,9 @@ app_dependencies:
   - acl
 #  - python3-opencv # for wagtail image feature detection
 
-passenger_app_root: "/var/www/{{ app_name }}"
+passenger_app_name: "{{ app_name }}"
 passenger_server_name: "cdh.princeton.edu"
 passenger_startup_file: "{{ app_name }}/wsgi.py"
-passenger_python: "{{ passenger_app_root }}/env/bin/python"
 
 # for passenger config, this MUST end with a trailing slash;
 # also used for replication

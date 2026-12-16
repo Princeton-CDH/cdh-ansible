@@ -1,0 +1,47 @@
+---
+argument_specs:
+  main:
+    short_description: Install shared system packages and uv.
+    description:
+      - Installs apt packages and configures tmux on runs tagged V(setup).
+      - >-
+        On servers, installs the Astral uv snap and checks its version,
+        including on tagged runs.
+    author:
+      - Center for Digital Humanities @ Princeton
+    options:
+      common_dependencies:
+        type: list
+        elements: str
+        default:
+          - acl
+          - build-essential
+          - curl
+          - git
+          - libssl-dev
+          - nfs-common
+          - nfs-kernel-server
+          - python3
+          - snapd
+          - unzip
+          - zip
+          - wget
+          - tmux
+        description: Shared apt packages to install, including C(snapd) for uv.
+      app_dependencies:
+        type: list
+        elements: str
+        default: []
+        description: Additional apt packages to install for the application.
+      running_on_server:
+        type: bool
+        default: false
+        description: >-
+          Install uv via snap and check its version. Leave disabled in
+          environments that provision uv separately.
+      min_uv_version:
+        type: str
+        default: '0.13.6'
+        description: >-
+          Minimum uv version, compared using semantic versioning.
+          The version check is skipped in check mode.

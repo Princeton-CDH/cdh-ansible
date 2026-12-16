@@ -1,0 +1,50 @@
+---
+argument_specs:
+  main:
+    short_description: Maintain a primary Git clone and create a versioned deployment checkout.
+    description:
+      - Checks out the requested Git ref, then creates a shallow checkout at C(deploy).
+      - >-
+        If O(python_app) is set and O(python_app_version) is not, detects the version once per batch.
+        Uses C(uv version --short --offline) for static project metadata, or imports the package
+        to read C(__version__) if static metadata is unavailable.
+      - >-
+        The caller supplies C(deploy). It is resolved after cloning and version detection,
+        so it can reference facts registered by the role and is not validated at entry.
+    author:
+      - Center for Digital Humanities @ Princeton
+    options:
+      deploy_user:
+        type: str
+        default: conan
+        description: User and primary group that own the clone and deployment checkout.
+      install_root:
+        type: str
+        default: /srv/www
+        description: Base directory for application deployments.
+      clone_root:
+        type: str
+        default: '/home/{{ deploy_user }}/repos'
+        description: Base directory for the persistent Git clone.
+      repo:
+        type: str
+        required: true
+        description: Repository identifier used as the relative path beneath O(clone_root).
+      repo_url:
+        type: str
+        required: true
+        description: URL or path of the source Git repository. Normally supplied by inventory.
+      gitref:
+        type: str
+        default: main
+        description: Branch, tag, or commit to check out.
+      git_shallow_clone:
+        type: bool
+        default: true
+        description: Limit the primary clone to depth one. The deployment checkout is always shallow.
+      python_app:
+        type: str
+        description: Importable package name to use for Python application version detection.
+      python_app_version:
+        type: str
+        description: Explicit version override. When supplied, skips Python application version detection.

@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+# Login commands use the active release, not the release that installed this profile.
+export UV_WORKING_DIR={{ current_deploy | quote }}
+APP_VENV={{ current_deploy_venv_path | quote }}
+export UV_PROJECT_ENVIRONMENT="$APP_VENV"
+# configure uv not to install development dependencies on servers or run sync on uv commands
+export UV_NO_DEV=1
+export UV_NO_SYNC=1
+{% if uv_no_cache %}export UV_NO_CACHE=1{% endif %}
+
+
+# Change to the active release and activate its virtual environment.
+activate() {
+    [[ -n ${APP_VENV:-} && -r "$APP_VENV/bin/activate" ]] || return 1
+    cd -- "$UV_WORKING_DIR" && . "$APP_VENV/bin/activate"
+}
+
+# Only activate automatically for interactive shells.
+if [[ $- == *i* && -r "$APP_VENV/bin/activate" ]]; then
+    activate
+fi

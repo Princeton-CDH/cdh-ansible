@@ -26,7 +26,7 @@ crontab:
   - name: "{{ django_app }} schedule 100 years tweets"
     minute: 30
     hour: 2
-    job: "bin/cron-wrapper {{ deploy }}/env/bin/python {{ deploy }}/manage.py twitterbot_100years schedule  >> {{ logging_dir }}/twitterbot_100years.log  2>&1"
+    job: "bin/cron-wrapper {{ django_venv_path }}/bin/python {{ deploy }}/manage.py twitterbot_100years schedule  >> {{ logging_dir }}/twitterbot_100years.log  2>&1"
     state: absent
 
 # solr settings - using default solr 9 config from staging/all vars

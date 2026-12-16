@@ -11,6 +11,11 @@ Only roles that opt in by providing an `argument_specs.yml` appear here.
 ```{toctree}
 :maxdepth: 1
 
+build_dependencies_role
+build_project_repo_role
 deploy_user_role
+django_role
 nodejs_role
+passenger_role
+python_role
 ```

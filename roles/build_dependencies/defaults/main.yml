@@ -7,17 +7,16 @@ common_dependencies:
   - git
   - libssl-dev
   - nfs-common
-  - nfs-kernel-server   # required for idmapd
+  - nfs-kernel-server # required for idmapd
   - python3
-  - python3-pip
-  - python3-setuptools
   - snapd
   - unzip
   - zip
   - wget
   - tmux
- # - python-virtualenv
 # app-specific dependencies: override to install
 app_dependencies: []
 # set true in inventory; false for molecule and other non-server runs
 running_on_server: false
+# minimum version of uv
+min_uv_version: "0.13.6"

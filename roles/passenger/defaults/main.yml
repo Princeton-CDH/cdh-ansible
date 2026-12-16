@@ -1,12 +1,14 @@
 ---
 passenger_server_name: www.example.com
-passenger_app_root: /var/www/app
-passenger_listen_port: '80'
+passenger_app_name: app
+passenger_app_root: "/var/www/{{ passenger_app_name }}"
+passenger_listen_port: "80"
 passenger_startup_file: wsgi.py
-passenger_python: /usr/bin/python
+# by default, assume uv default naming convention relative to app root
+passenger_python: "{{ passenger_app_root }}/.venv/bin/python"
 passenger_static_path: "{{ passenger_app_root }}/static/"
 passenger_nginx_site_template: passenger.conf.j2
-passenger_site_config_name: "{{ app_name }}"
+passenger_site_config_name: "{{ passenger_app_name }}"
 nginx_max_body_size: "50M"
 
 nginx_worker_processes: "{{ ansible_facts['processor_vcpus'] | default(ansible_facts['processor_count']) }}"
@@ -15,8 +17,8 @@ nginx_keepalive_timeout: "65"
 nginx_remove_default_vhost: true
 # access log format defined in nginx.conf: "custom" (plain text) or "json"
 nginx_access_log_format: custom
-passenger_extra_config: ''
-passenger_enabled: 'on'
+passenger_extra_config: ""
+passenger_enabled: "on"
 
 # suite to use for the Phusion apt repository; matches the host's Ubuntu
 # release (jammy, noble) unless overridden

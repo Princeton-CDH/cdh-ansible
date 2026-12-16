@@ -29,6 +29,15 @@
         group: "{{ deploy_user }}"
         mode: "0755"
 
+    # Other roles can install login snippets without modifying .profile.
+    - name: Deploy_user - ensure profile fragment directory exists
+      ansible.builtin.file:
+        path: "/home/{{ deploy_user }}/.profile.d"
+        state: directory
+        owner: "{{ deploy_user }}"
+        group: "{{ deploy_user }}"
+        mode: "0700"
+
     - name: Deploy_user - create bash profile
       ansible.builtin.template:
         src: "bash_profile.j2"

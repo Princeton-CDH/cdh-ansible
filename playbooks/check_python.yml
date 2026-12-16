@@ -17,10 +17,6 @@
     python_min_versions:
       "3.11": "3.11.18"
       "3.12": "3.12.16"
-    # Reference currently installed deploy instead of getting path from app version and git hash
-    deploy: "{{ install_root }}/current/"
-    # python_venv_path is currently only set in python role defaults and not in host vars
-    python_venv_path: "{{ deploy }}{{ python_venv_path_prefix | default('') }}/env"
     # local temp directory for writing markdown report on controller (localhost)
     local_tmp_dir: "{{ lookup('ansible.builtin.env', 'ANSIBLE_LOCAL_TEMP') or lookup('ansible.builtin.env', 'TMPDIR') or '/tmp' }}"
     markdown_path: "{{ local_tmp_dir.rstrip('/') }}/python_versions.md"
@@ -45,8 +41,8 @@
         - name: Check application python3 version
           check_mode: false
           ansible.builtin.command:
-            cmd: "{{ python_venv_path }}/bin/python --version"
-            chdir: "{{ deploy }}"
+            cmd: "{{ current_deploy_python }} --version"
+            chdir: "{{ current_deploy }}"
           register: app_py_version_result
           changed_when: false
 
