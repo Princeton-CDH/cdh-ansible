@@ -1,5 +1,5 @@
 ###
-# Variables for Geniza that apply across all deploy groups (production and staging)
+# Variables for Geniza that apply across all deploy groups (production, qa and staging)
 ###
 ---
 # Paths are picky and spaces for any YAML multiline syntax causes issues
@@ -141,6 +141,7 @@ font_require_referrer:
   - geniza.cdh.princeton.edu
   - geniza.princeton.edu
   - test-geniza.cdh.princeton.edu
+  - geniza-qa.princeton.edu
   - "*.percy.io" # for visual testing
 
 # override webpack build command

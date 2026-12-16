@@ -8,7 +8,7 @@ Python/Django web application. Version 4.0-4.x developed by CDH.
 
 The public site is accessed through the PUL load balancer (NGINX+).
 
-There are two VMs for each environment (production, staging) running in
+There are two VMs for each environment (production, qa, staging) running in
 parallel with the same content and application code. The load balancer
 routes traffic between the two VMs; redundancy allows for one host to
 be taken down for maintenance without taking the site down.
@@ -40,8 +40,12 @@ flowchart TD
 
 ## Related playbooks
 
-- The Geniza application can be deployed to staging or production with
-  the `geniza` playbook.
+- The Geniza application can be deployed to staging, qa or production with
+  the `geniza` playbook (`-e runtime_env=qa` for qa).
+- The qa environment (`cdh-qa-geniza{1,2}`) uses the PUL qa PostgreSQL
+  server (`lib-postgres-qa1`) and the production Solr cluster
+  (`lib-solr-prod1`), with its own `geniza_qa` collection and configset so
+  it does not touch the production `geniza` collection.
 - Production data can be replicated to staging with the `replicate`
   playbook (does not currently include Solr data; requires reindexing
   after replicate)

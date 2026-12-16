@@ -122,7 +122,7 @@
           /usr/bin/rsync -ai --checksum
           --timeout={{ solr_sync_io_timeout }}
           {{ deploy_user }}@{{ inventory_hostname }}:{{ __solr_conf_src }}
-          /solr/cdh_solr/cdh_{{ app_name }}_solr_conf
+          {{ solr_configset_dir }}
           -e "ssh -o BatchMode=yes
           -o ConnectTimeout={{ solr_sync_connect_timeout }}
           -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null"
@@ -139,7 +139,7 @@
     - name: Solr_collection - update configset in ZooKeeper
       ansible.builtin.command: >
         /opt/solr/bin/solr zk upconfig
-        -d /solr/cdh_solr/cdh_{{ app_name }}_solr_conf
+        -d {{ solr_configset_dir }}
         -n {{ solr_configset }} -z {{ zk_host }}
       delegate_to: "{{ solr_server }}"
       # Only upload if files changed or configset is missing from Solr

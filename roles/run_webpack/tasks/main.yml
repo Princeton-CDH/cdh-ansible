@@ -10,7 +10,7 @@
         run_webpack_build_command: >-
           {{
             webpack_build_qa
-            if runtime_env == "staging"
+            if runtime_env in ["staging", "qa"]
             else webpack_build_prod
             if runtime_env in ["production", "preproduction"]
             else ""
@@ -25,7 +25,7 @@
       ansible.builtin.fail:
         msg: >-
           Unsupported runtime_env={{ runtime_env }}.
-          Expected staging, production, or preproduction.
+          Expected staging, qa, production, or preproduction.
       when: run_webpack_build_command | length == 0
 
     - name: run_webpack | Preflight package.json exists

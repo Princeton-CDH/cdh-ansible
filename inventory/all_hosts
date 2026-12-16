@@ -19,7 +19,7 @@
 #
 # Keep this file alphabetized so hosts are easy to find, add and remove:
 #   - project stanzas sorted by project name, each ordered _production,
-#     _staging, then :children
+#     _qa, _staging, then :children
 #   - hosts within a group, and members of [prod:children] and
 #     [staging:children], sorted alphabetically
 # Group order in this file does not affect variable precedence (see above),
@@ -54,12 +54,17 @@ derrida_archive_staging
 cdh-geniza1.princeton.edu
 cdh-geniza2.princeton.edu
 
+[geniza_qa]
+cdh-qa-geniza1.princeton.edu
+cdh-qa-geniza2.princeton.edu
+
 [geniza_staging]
 cdh-test-geniza1.princeton.edu
 cdh-test-geniza2.princeton.edu
 
 [geniza:children]
 geniza_production
+geniza_qa
 geniza_staging
 
 # escriptorium installation
@@ -117,11 +122,16 @@ shxco_staging
 [solr9_production]
 lib-solr-prod1.princeton.edu
 
+# QA environments use the production solr cluster
+[solr9_qa]
+lib-solr-prod1.princeton.edu
+
 [solr9_staging]
 lib-solr-staging2.princeton.edu
 
 [solr:children]
 solr9_production
+solr9_qa
 solr9_staging
 
 ### environment-based stanzas to create shared groups
@@ -135,6 +145,10 @@ madad_production
 prosody_production
 shxco_production
 
+# qa inherits staging defaults; overrides live in group_vars/qa
+[qa:children]
+geniza_qa
+
 [staging:children]
 cdhweb_staging
 derrida_archive_staging
@@ -142,6 +156,7 @@ geniza_staging
 htr_staging
 madad_staging
 prosody_staging
+qa
 shxco_staging
 
 [dev]

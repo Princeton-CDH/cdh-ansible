@@ -1,0 +1,33 @@
+---
+running_on_server: true
+
+# email prefix for admin emails
+email_prefix: "[Geniza QA] "
+
+application_url: "geniza-qa.princeton.edu"
+
+# passenger settings
+passenger_server_name: "{{ application_url }}"
+
+# solr settings - qa shares the production solr cluster with geniza
+# production, so use a separate collection, configset and local conf dir
+solr_collection: geniza_qa
+solr_configset: geniza_qa
+solr_configset_dir: "/solr/cdh_solr/cdh_geniza_qa_solr_conf"
+
+# TODO: temporarily off NFS until qa media moves to TigerData.
+# Keep media on local disk and don't mount the (inherited staging) NFS share.
+# media_root: /mnt/nfs/cdh/geniza/media/
+media_root: "/var/www/media/"
+nfs_enabled: false
+# tigerdata_enabled: true
+
+# run cron jobs only on the first machine in the host group
+cronjob_host: "cdh-qa-geniza1.princeton.edu"
+
+# enable warning banner; configured in geniza local settings
+show_warning_banner: true
+
+# observability
+beyla_enabled: true
+beyla_service_name: geniza

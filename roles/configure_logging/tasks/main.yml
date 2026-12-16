@@ -18,7 +18,7 @@
         path: '{{ logging_dir }}'
         group: '{{ project_user | default(deploy_user) }}'
         recurse: true
-      when: runtime_env == "staging"
+      when: runtime_env in ["staging", "qa"]
     - name: Set logging directory owner and group to www-data
       file:
         path: '{{ logging_dir }}'
