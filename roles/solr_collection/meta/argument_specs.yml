@@ -25,6 +25,7 @@ argument_specs:
         tagged V(setup) and only run with C(--tags=all,setup).
     author:
       - Center for Digital Humanities @ Princeton
+      - Princeton University Library
     options:
       # ---------------------------------------------------------------------
       # Role-owned variables (defined in defaults/main.yml)

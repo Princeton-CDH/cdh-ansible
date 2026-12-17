@@ -1,7 +1,7 @@
 ---
 galaxy_info:
   role_name: solr_collection
-  author: cdh
+  author: Center for Digital Humanities @ Princeton; Princeton University Library
   description: >-
     Create a Solr collection, optionally syncing and uploading the
     project's Solr configset
