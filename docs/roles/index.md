@@ -18,4 +18,5 @@ django_role
 nodejs_role
 passenger_role
 python_role
+solr_collection_role
 ```
