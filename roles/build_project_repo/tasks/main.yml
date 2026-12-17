@@ -21,6 +21,33 @@
         cmd: "git config --global --add safe.directory {{ clone_root }}/{{ repo }}"
       changed_when: false
 
+    # An existing primary clone may be single-branch and/or on a branch that
+    # has since been deleted upstream; both break fetching the deploy branch.
+    # Make it track all branches so the git module can fetch and switch.
+    - name: Check for existing primary clone
+      ansible.builtin.stat:
+        path: "{{ clone_root }}/{{ repo }}/.git"
+      register: build_project_repo_existing_clone
+      tags: [always]
+
+    - name: Refresh branches in existing primary clone
+      when: build_project_repo_existing_clone.stat.exists
+      become: true
+      become_user: "{{ deploy_user }}"
+      tags: [always]
+      block:
+        - name: Track all remote branches in existing primary clone
+          ansible.builtin.command:
+            cmd: git remote set-branches origin '*'
+            chdir: "{{ clone_root }}/{{ repo }}"
+          changed_when: false
+
+        - name: Fetch and prune all branches in existing primary clone
+          ansible.builtin.command:
+            cmd: git fetch --prune origin
+            chdir: "{{ clone_root }}/{{ repo }}"
+          changed_when: false
+
     - name: Primary clone of repository
       become: true
       become_user: "{{ deploy_user }}"
