@@ -1,8 +1,6 @@
-# SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/solr_collection
-#
-- name: Solr_collection - Create/update Solr configset
+- name: Solr_collection - create/update Solr configset
   ansible.builtin.import_tasks: solr_configset.yml
   when: solr_collection_configset_sync | bool
 
@@ -11,8 +9,11 @@
     url: "{{ solr_url }}admin/collections?action=LIST"
   register: solr_collections_list
   run_once: true
+  tags: [solr_configset]
 
-- name: Create Solr collection if it does not already exist
+- name: Solr_collection - create Solr collection if it does not already exist
   ansible.builtin.uri:
     url: "{{ solr_url }}admin/collections?action=CREATE&name={{ solr_collection }}&collection.configName={{ solr_configset }}&numShards={{ num_shards }}&replicationFactor={{ replication_factor }}"
   when: solr_collection not in solr_collections_list.json.collections
+  run_once: true
+  tags: [solr_configset]
