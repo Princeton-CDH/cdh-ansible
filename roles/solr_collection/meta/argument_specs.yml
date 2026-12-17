@@ -1,0 +1,119 @@
+---
+# Formal argument specification for the solr_collection role.
+#
+# Ansible validates role invocations against this spec at runtime. It is also
+# the source for generated documentation. Descriptions use Ansible markup
+# (O(), V(), C(), E()) so they render in both ansible-doc and antsibull-docs.
+#
+# Only the main entry point is specified; backup_solr_collection.yml and
+# restore_solr_collection.yml are used via tasks_from by replicate.yml.
+argument_specs:
+  main:
+    short_description: Create a Solr collection and optionally manage its configset.
+    description:
+      - >-
+        Creates a SolrCloud collection if it does not already exist. By
+        default the role also syncs the project's C(solr_conf) directory from
+        the release being deployed to the Solr server and uploads it to
+        ZooKeeper when files change or the configset is missing.
+      - >-
+        Set O(solr_collection_configset_sync=false) when the collection uses
+        a configset managed by another application's deploy (for example,
+        madad shares the geniza configset). Only the collection is created.
+      - >-
+        Tasks that authorize the Solr server's SSH key on the app server are
+        tagged V(setup) and only run with C(--tags=all,setup).
+    author:
+      - Center for Digital Humanities @ Princeton
+    options:
+      # ---------------------------------------------------------------------
+      # Role-owned variables (defined in defaults/main.yml)
+      # ---------------------------------------------------------------------
+      solr_collection_configset_sync:
+        type: bool
+        default: true
+        description: >-
+          Sync the project's Solr configset to the Solr server and upload it
+          to ZooKeeper. Set V(false) when O(solr_configset) is managed by
+          another application.
+      num_shards:
+        type: int
+        default: 1
+        description: Number of shards used when creating the collection.
+      replication_factor:
+        type: int
+        default: 3
+        description: Number of replicas per shard used when creating the collection.
+      shards_per_node:
+        type: int
+        default: 1
+        description: Maximum shards per node (not used with Solr 9).
+      solr_version:
+        type: int
+        default: 9
+        description: Major Solr version.
+      solr_sync_connect_timeout:
+        type: int
+        default: 15
+        description: >-
+          SSH connect timeout in seconds for the configset sync and its
+          pre-flight checks.
+      solr_sync_io_timeout:
+        type: int
+        default: 60
+        description: C(rsync --timeout) I/O timeout in seconds.
+      solr_sync_task_timeout:
+        type: int
+        default: 300
+        description: Overall timeout in seconds for the configset rsync task.
+
+      # ---------------------------------------------------------------------
+      # Ambient variables (set in inventory group_vars)
+      # ---------------------------------------------------------------------
+      solr_collection:
+        type: str
+        required: true
+        description: Name of the Solr collection to create.
+      solr_configset:
+        type: str
+        required: true
+        description: >-
+          Name of the configset in ZooKeeper. The collection is created with
+          this configset; it is also the upload target when
+          O(solr_collection_configset_sync=true).
+      solr_url:
+        type: str
+        required: true
+        description: >-
+          Base Solr URL including the trailing C(/solr/) path, e.g.
+          V(http://lib-solr9-staging.princeton.edu:8983/solr/).
+      solr_server:
+        type: str
+        required: false
+        description: >-
+          Solr host that configset tasks are delegated to. Required when
+          O(solr_collection_configset_sync=true).
+      zk_host:
+        type: str
+        required: false
+        description: >-
+          ZooKeeper connection string for C(solr zk upconfig). Required when
+          O(solr_collection_configset_sync=true).
+      deploy_user:
+        type: str
+        required: false
+        description: >-
+          Deployment user (default V(conan)) that owns the configset files
+          and runs the sync on both hosts.
+      app_name:
+        type: str
+        required: false
+        description: >-
+          Application name; the configset is synced to
+          C(/solr/cdh_solr/cdh_<app_name>_solr_conf) on the Solr server.
+      deploy:
+        type: str
+        required: false
+        description: >-
+          Path of the release being deployed (set by C(build_project_repo));
+          the configset is synced from its C(solr_conf/) directory.

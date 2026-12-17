@@ -13,8 +13,8 @@ galaxy_info:
   platforms:
     - name: Ubuntu
       versions:
-        - "22.04"
-        - "24.04"
+        - jammy
+        - noble
 
   galaxy_tags: []
 

@@ -14,26 +14,51 @@ This role manages the creation and configuration of Solr collections and configs
 
 ## Role Variables
 
-| **Variable**         | **Default** | **Description**                                                      |
-| -------------------- | ----------- | -------------------------------------------------------------------- |
-| `solr_server`        | *Required*  | The FQDN of the Solr node (e.g., `lib-solr-staging2.princeton.edu`). |
-| `solr_collection`    | *Required*  | The name of the collection to manage.                                |
-| `solr_configset`     | *Required*  | The name of the configset in ZooKeeper.                              |
-| `num_shards`         | `1`         | Number of shards for the collection.                                 |
-| `replication_factor` | `3`         | Number of replicas per shard.                                        |
-| `deploy_user`        | `conan`     | The user who owns the config files and performs the sync.            |
+| **Variable**                     | **Default** | **Description**                                                                  |
+| -------------------------------- | ----------- | -------------------------------------------------------------------------------- |
+| `solr_collection`                | *Required*  | The name of the collection to manage.                                            |
+| `solr_configset`                 | *Required*  | The name of the configset in ZooKeeper.                                          |
+| `solr_url`                       | *Required*  | Base Solr URL, including the trailing `/solr/`.                                  |
+| `solr_server`                    | *Required*¹ | The Solr node that configset tasks are delegated to.                             |
+| `zk_host`                        | *Required*¹ | ZooKeeper connection string used by `solr zk upconfig`.                          |
+| `solr_collection_configset_sync` | `true`      | Sync and upload the configset. Set `false` to use a configset managed elsewhere. |
+| `num_shards`                     | `1`         | Number of shards for the collection.                                             |
+| `replication_factor`             | `3`         | Number of replicas per shard.                                                    |
+| `deploy_user`                    | `conan`     | The user who owns the config files and performs the sync.                        |
+
+¹ Only required when `solr_collection_configset_sync` is `true`.
+
+See `meta/argument_specs.yml` for the full list, including sync timeouts.
 
 ## Workflow Diagram
 
 The role follows this logic to ensure idempotency:
 
-1. **Sync**: Rsyncs local `solr_conf` to the `solr_server`.
+1. **Sync**: Rsyncs the release's `solr_conf` to the `solr_server`.
 
 2. **Detect**: Checks if any files actually changed (using checksums).
 
-3. **Upload**: Updates ZooKeeper only if changes were detected or the configset is missing.
+3. **Upload**: Updates ZooKeeper only if changes were detected or the configset is not in the Solr configsets `LIST` API.
 
-4. **Create**: Issues a `CREATE` call only if the collection does not appear in the Solr `LIST` API.
+4. **Create**: Issues a `CREATE` call only if the collection does not appear in the Solr collections `LIST` API.
+
+Steps 1–3 are skipped when `solr_collection_configset_sync` is `false`.
+
+## Sharing a configset
+
+When a collection uses a configset owned by another application, disable
+configset management so this deploy doesn't overwrite it. For example, madad
+uses the configset deployed by geniza:
+
+```yaml
+# inventory/group_vars/madad/vars.yml
+solr_collection: madad
+solr_configset: geniza
+solr_collection_configset_sync: false
+```
+
+The shared configset must already exist in ZooKeeper (deploy the owning
+application first), or the `CREATE` call will fail.
 
 ## Dependencies
 
