@@ -35,6 +35,6 @@
     # no npm/webpack yet
     - configure_logging
     - django
-    - solr_collection # ... this will probably fail
+    - solr_collection # creates collection only; uses shared geniza configset
     - finalize_deploy
     # - close_deployment
