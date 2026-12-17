@@ -78,4 +78,6 @@ otel_app_log_receivers:
 
 # solr settings
 solr_collection: madad
-solr_configset: geniza # reuse existing geniza configset
+solr_configset: geniza # share existing geniza configset for now (may change or require versioning eventually)
+# solr configset is managed by geniza deploy; don't sync or update it when deploying madad
+solr_collection_configset_sync: false
