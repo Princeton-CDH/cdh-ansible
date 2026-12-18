@@ -4,6 +4,11 @@ email_prefix: "[Madad STAGING] "
 
 application_url: "test-madad.cdh.princeton.edu"
 
+# staging uses a different database name than production
+# (matches the cdh_test_madad pool configured in PgCat)
+application_db_name: "cdh_test_madad"
+application_dbuser_name: "cdh_test_madad"
+
 # observability - TBD
 # beyla_enabled: true
 # beyla_service_name: madad
