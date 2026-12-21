@@ -8,4 +8,5 @@ We have a few utility playbooks that are not tied to a specific application.
 :maxdepth: 1
 
 check_python
+restart_web_server
 ```

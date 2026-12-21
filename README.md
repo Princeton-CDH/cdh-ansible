@@ -107,6 +107,14 @@ To revert to previous deploy run call the `revert_deploy` playbook with a `host_
 uv run ansible-playbook -e host_group=shxco_staging playbooks/revert_deploy.yml
 ```
 
+## Restart web server
+
+To restart nginx/Passenger for an application (for example when a host is under heavy load), run the `restart_web_server` playbook with the application's `host_group`. Hosts are restarted one at a time and checked before moving on. See [docs/playbooks/restart_web_server.md](docs/playbooks/restart_web_server.md) for options.
+
+```{bash}
+uv run ansible-playbook -e host_group=shxco_staging playbooks/restart_web_server.yml
+```
+
 ### Vault password
 
 Ansible vault passwords are stored in shared LastPass vault and loaded
