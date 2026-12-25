@@ -1,0 +1,160 @@
+---
+###
+# Operations playbook: restart the web server (nginx + Phusion Passenger)
+# for a CDH application, e.g. when a host is under heavy load.
+#
+# Hosts are restarted one at a time (rolling), so that the load balancer
+# can keep serving from the other node. Before each restart the nginx
+# configuration is validated; after each restart the playbook waits for the
+# application to respond locally before moving on to the next host.
+#
+# Example usage:
+#   uv run ansible-playbook playbooks/restart_web_server.yml -e host_group=shxco_staging
+#   uv run ansible-playbook playbooks/restart_web_server.yml -e host_group=geniza_production
+#   # one host only
+#   uv run ansible-playbook playbooks/restart_web_server.yml -e host_group=geniza_production \
+#     --limit cdh-geniza1.princeton.edu
+#   # restart only the Passenger application processes (nginx keeps running)
+#   uv run ansible-playbook playbooks/restart_web_server.yml -e host_group=prosody_production \
+#     -e restart_mode=passenger
+#
+# Optional variables:
+#   restart_mode      nginx (default): restart the nginx service, which also
+#                     restarts Passenger and all application processes.
+#                     passenger: restart only the application processes with
+#                     `passenger-config restart-app`; nginx stays up.
+#   restart_serial    hosts restarted at a time (default 1).
+#   confirm_restart   set to true to skip the confirmation prompt for
+#                     production hosts (e.g. non-interactive use).
+#   health_check_path path requested on each host after restart (default /).
+#
+# Tags:
+#   --skip-tags diagnostics   skip collecting load and passenger-status output
+#   --skip-tags health_check  skip the post-restart HTTP check
+###
+
+- name: Validate restart request
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require an explicit, application-specific host group
+      ansible.builtin.assert:
+        that:
+          - host_group is defined
+          - host_group not in ['all', 'prod', 'staging']
+          - restart_mode | default('nginx') in ['nginx', 'passenger']
+        fail_msg: >-
+          Pass an application host group with -e host_group=<app>_<env>
+          (e.g. shxco_staging); 'all', 'prod' and 'staging' are refused.
+          restart_mode must be 'nginx' or 'passenger'.
+
+- name: Confirm restart request
+  hosts: "{{ host_group | default('no_hosts') }}"
+  connection: ssh
+  remote_user: pulsys
+  gather_facts: false
+  strategy: linear
+  tasks:
+    - name: Confirm restart of production web servers  # noqa: run-once[task]
+      ansible.builtin.pause:
+        prompt: >-
+          About to restart ({{ restart_mode | default('nginx') }}) on
+          {{ ansible_play_hosts | join(', ') }}. Press ENTER to continue or
+          Ctrl-C then 'a' to abort
+      run_once: true
+      when:
+        - ansible_play_hosts | map('extract', hostvars, 'group_names') | flatten | select('match', '.*_production$') | list | length > 0
+        - not (confirm_restart | default(false) | bool)
+
+- name: Restart web server
+  hosts: "{{ host_group | default('no_hosts') }}"
+  connection: ssh
+  remote_user: pulsys
+  become: true
+  gather_facts: false
+  serial: "{{ restart_serial | default(1) }}"
+  max_fail_percentage: 0
+  vars:
+    restart_mode_selected: "{{ restart_mode | default('nginx') }}"
+    health_check_host: "{{ passenger_server_name | default(inventory_hostname) }}"
+  tasks:
+    - name: Collect diagnostics before restart
+      tags: [diagnostics]
+      block:
+        - name: Record load average and memory
+          ansible.builtin.shell: |
+            set -o pipefail
+            uptime
+            free -m
+          args:
+            executable: /bin/bash
+          register: restart_load_before
+          check_mode: false
+          changed_when: false
+          failed_when: false
+
+        - name: Record passenger status
+          ansible.builtin.command: passenger-status --show=pool
+          register: restart_passenger_before
+          check_mode: false
+          changed_when: false
+          failed_when: false
+
+        - name: Show diagnostics before restart
+          ansible.builtin.debug:
+            msg:
+              - "{{ restart_load_before.stdout_lines | default([]) }}"
+              - "{{ restart_passenger_before.stdout_lines | default([]) }}"
+
+    - name: Validate nginx configuration before restarting
+      ansible.builtin.command: nginx -t
+      register: restart_nginx_config
+      check_mode: false
+      changed_when: false
+      failed_when: restart_nginx_config.rc != 0
+
+    - name: Restart nginx (and Passenger with it)
+      ansible.builtin.service:
+        name: nginx
+        state: restarted
+      when: restart_mode_selected == 'nginx'
+
+    - name: Restart Passenger application processes only
+      ansible.builtin.command: passenger-config restart-app / --ignore-app-not-running
+      changed_when: true
+      when: restart_mode_selected == 'passenger'
+
+    - name: Ensure nginx is running
+      ansible.builtin.service:
+        name: nginx
+        state: started
+
+    - name: Wait for the application to respond
+      tags: [health_check]
+      ansible.builtin.uri:
+        url: "http://127.0.0.1{{ health_check_path | default('/') }}"
+        headers:
+          Host: "{{ health_check_host }}"
+        follow_redirects: none
+        status_code: [200, 301, 302, 303, 307, 308, 401, 403]
+        timeout: 30
+      register: restart_health
+      until: restart_health.status in [200, 301, 302, 303, 307, 308, 401, 403]
+      retries: 12
+      delay: 10
+
+    - name: Report load after restart
+      tags: [diagnostics]
+      ansible.builtin.command: uptime
+      register: restart_load_after
+      check_mode: false
+      changed_when: false
+      failed_when: false
+
+    - name: Summarize restart
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}: {{ restart_mode_selected }} restart complete;
+          health check HTTP {{ restart_health.status | default('skipped') }};
+          {{ restart_load_after.stdout | default('') }}
